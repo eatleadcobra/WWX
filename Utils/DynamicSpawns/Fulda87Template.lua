@@ -39,6 +39,7 @@ Airframes = {
 			["Ka-50_3"] = true,
 			["Yak-52"] = true,
 			["L-39C"] = true,
+			["L-39ZA"] = true,
         }
     },
     [2] = {

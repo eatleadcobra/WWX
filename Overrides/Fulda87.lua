@@ -1,4 +1,4 @@
-trigger.action.setUserFlag("MISSION_ID", 10)
+trigger.action.setUserFlag("MISSION_ID", 231) -- Auth 2, Map 3 (Germany CW), Mission 1
 -- enabled features
 SUBS = false
 ACTIVETORP = false
