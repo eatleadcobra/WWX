@@ -47,8 +47,8 @@ local updateInterval = 60
 function intr.initTables()
     if INTERCEPTORS.interceptLimit == nil then INTERCEPTORS.interceptLimit = 1 end
     for i = 1, INTERCEPTORS.interceptLimit do
-        lastInterceptorTime[1][i] = -1
-        lastInterceptorTime[2][i] = -1
+        lastInterceptorTime[1][i] = timer:getTime() - INTERCEPTORS.interval
+        lastInterceptorTime[2][i] = timer:getTime() - INTERCEPTORS.interval
     end
 end
 function intr.spawnInterceptor(coalitionId, target, number)
@@ -210,8 +210,8 @@ function intr.checkAvailableInterceptors(coalitionId)
     local number = -1
     if totalIntercepting[coalitionId] < INTERCEPTORS.interceptLimit then
         for i = 1, INTERCEPTORS.interceptLimit do
-            env.info("Checking slot " .. i .. " for coalition " .. coalitionId .. ", last interceptor time: " .. lastInterceptorTime[coalitionId][i] - timer:getTime() .. "interval: " .. INTERCEPTORS.interval, debug)
-            if lastInterceptorTime[coalitionId][i] - timer:getTime() < INTERCEPTORS.interval then
+            env.info("Checking slot " .. i .. " for coalition " .. coalitionId .. ", last interceptor time: " .. timer:getTime() - lastInterceptorTime[coalitionId][i] .. "interval: " .. INTERCEPTORS.interval, debug)
+            if timer:getTime() - lastInterceptorTime[coalitionId][i] >= INTERCEPTORS.interval then
                 number = i
                 break
             end
