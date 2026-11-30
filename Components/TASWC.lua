@@ -18,7 +18,7 @@ TASWC = {}
 local taswc = {}
 local contactFadeTime = 1200 -- twenty minutes
 local sonarSearchRadius = 10000
-local costalDefenceAircraftCooldown = 6 -- ten minutes
+local costalDefenceAircraftCooldown = 600 -- ten minutes
 
 taswc.contactIdCounters = {
     [1] = 1,
