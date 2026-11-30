@@ -95,6 +95,7 @@ function jtac.updateMapLabel(jtacName)
                 local displayCallsign = jtacData.callsign
                 local labelPoint = {x = point.x, y = point.y + 20, z = point.z}
                 trigger.action.textToAll(jtacData.coalition, jtacData.mapMarkId, labelPoint, {0,0,0,1}, {1,1,1,1}, 8, true, displayCallsign)
+                jtac.updateTextWithTargetCount(jtacName)
                 jtacData.markDrawn = true
                 return
             elseif point and jtacData.mapMarkId and jtacData.markDrawn then
@@ -1444,6 +1445,7 @@ function jtac.handleCheckIn(param)
                         session.currentTarget = priorityList[1]
                         timer.scheduleFunction(jtac.performBrief, {jtacName = jtacName, groupName = groupName}, timer.getTime() + jtac.responseDelay)
                         jtac.updateMenusForState(jtacName, groupName)
+                        jtac.updateTextWithTargetCount(jtacName)
                     else
                         local msg = playerName .. ", " .. jtacData.callsign .. ". Copy check-in. No targets at this time. Hold and standby."
                         jtac.transmit(jtacName, msg, 15)
@@ -2031,6 +2033,19 @@ end
 
 function jtac.updateMenusForState(jtacName, groupName)
     jtac.buildJtacSubmenusForGroup(groupName)
+end
+
+function jtac.updateTextWithTargetCount(jtacName)
+     local jtacData = jtac.jtacs[jtacName]
+     if jtacData then
+        local targetCount = 0
+        local priorityList = jtac.detectAndPrioritise(jtacName)
+        if priorityList then targetCount = #priorityList end
+        local jtacMarkId = jtacData.mapMarkId
+        if jtacMarkId then
+            trigger.action.setMarkupText(jtacMarkId, jtacData.callsign .. "\nTargets: " .. targetCount)
+        end
+    end
 end
 function jtac.removePlayerFromEnrolled(groupName)
     if jtac.valueInTable(groupName, enrolledPlayers) then
