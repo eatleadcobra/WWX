@@ -154,7 +154,7 @@ function CAS.checkGroup(groupName)
                             if detectedObject then
                                 if detectedObject:getDesc().category == 2 and detectedObject:hasAttribute("Armed vehicles") then
                                     local detectedEnemyObject = detectedEnemies[i].object
-                                    if detectedEnemyObject then
+                                    if detectedEnemyObject and detectedEnemyObject.getGroup then
                                         local detectedEnemyGroup = detectedEnemyObject:getGroup()
                                         if detectedEnemyGroup then
                                             detectedGroups[detectedEnemyGroup:getName()] = 1
