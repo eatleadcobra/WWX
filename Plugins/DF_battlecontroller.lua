@@ -870,7 +870,7 @@ function bc.main()
                 end
             end
         end
-        if redPositions == #battlePositions then
+        if redPositions == #battlePositions and not CONTENTION then
             DFS.endMission(1)
         elseif bluePositions == #battlePositions then
             DFS.endMission(2)
