@@ -572,7 +572,18 @@ function bc.executeAttack(filedAttackPlan)
                             fromDepot = DFS.status[filedAttackPlan.attackingCoalition].spawns.fd[1].spawnZone
                         end
                     end
-                    local sentCpyId = bc.sendCompany(filedAttackPlan.attackingCoalition, targetBP.id, fromDepot, targetBP.attackWith)
+                    local sentCpyId = nil
+                    if PROGRESSIVEBPSPAWNS then
+                        local furthestBP = bc.getFurthestBPforTeam(filedAttackPlan.attackingCoalition)
+                        if furthestBP ~= -1 then
+                            local furthestBPpoint = battlePositions[furthestBP].point
+                            sentCpyId = bc.sendCompany(filedAttackPlan.attackingCoalition, targetBP.id, fromDepot, targetBP.attackWith, furthestBPpoint)
+                        else
+                            sentCpyId = bc.sendCompany(filedAttackPlan.attackingCoalition, targetBP.id, fromDepot, targetBP.attackWith)
+                        end
+                    else
+                        sentCpyId = bc.sendCompany(filedAttackPlan.attackingCoalition, targetBP.id, fromDepot, targetBP.attackWith)
+                    end
                     if sentCpyId then
                         table.insert(filedAttackPlan.attackingCompanyIds, sentCpyId)
                     end
@@ -594,6 +605,28 @@ function bc.executeAttack(filedAttackPlan)
         end
     end
 end
+
+function bc.getFurthestBPforTeam(coalitionId)
+    local startBP = PROGRESSIVEBPSPAWNS[coalitionId]
+    local furthestBP = -1
+    if startBP == 1 then
+        for i = startBP, #bpIds do
+            local bp = battlePositions[i]
+            if bp.ownedBy == coalitionId then
+                furthestBP = i
+            end
+        end
+    else
+        for i = startBP, 1, -1 do
+            local bp = battlePositions[i]
+            if bp.ownedBy == coalitionId then
+                furthestBP = i
+            end
+        end
+    end
+    return furthestBP
+end
+
 function bc.attackSupCost(targetBPs)
     local attackCost = {
         [1] = 0,
@@ -933,13 +966,14 @@ function bc.companyToCost(companyTable)
     end
     return cpyCost
 end
-function bc.sendCompany(coalitionId, targetBP, spawnDepot, cpyTable)
+function bc.sendCompany(coalitionId, targetBP, spawnDepot, cpyTable, startPointOverride)
     local sentCpyId = nil
     local startZone = trigger.misc.getZone(DFS.spawnNames[coalitionId].depot..spawnDepot)
     if startZone then
         local startPoint = startZone.point
         startPoint.x = startPoint.x + 50
         startPoint.z = startPoint.z + 50
+        if startPointOverride then startPoint = startPointOverride end
         local destination = trigger.misc.getZone(battlePositions[targetBP].zoneName).point
         local coalitionOffset = 15
         if coalitionId == 2 then coalitionOffset = -15 end
