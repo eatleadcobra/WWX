@@ -724,6 +724,7 @@ function jtac.scheduleRetransmit(jtacName, expectedState)
 end
 function jtac.retransmitCheck(param)
     local jtacData = jtac.jtacs[param.jtacName]
+    local remarks = nil
     if jtacData then
         local session = jtacData.session
         if session then
@@ -731,9 +732,21 @@ function jtac.retransmitCheck(param)
                 local message = session.lastMessage
                 if param.expectedState == "CLEARED_HOT" then
                     if session.briefData and session.briefData.targetDesc then
+                        if session.currentTarget then
+                            local target = Unit.getByName(session.currentTarget)
+                            if target then
+                                local targetPoint = target:getPoint()
+                                if targetPoint then
+                                    remarks = jtac.generateRemarks(param.jtacName, targetPoint)
+                                end
+                            end
+                        end
                         local targetDesc = session.briefData.targetDesc
                         message = "LASER HOT on " .. targetDesc .. ". code " .. jtacData.code
-                    else
+                        if remarks then
+                            message = message .. "\nREMARKS: " .. remarks
+                        end
+                    else -- generic fallback message
                         message = "LASER HOT. code " .. jtacData.code
                     end
                 end
@@ -2249,40 +2262,10 @@ function jtacEvents:onEvent(event)
             end
         end
     end
---    maybe some day...
---    if event and event.id then
---        --on weapon release, check for LGB and if so, stop lasing and start again when the weapon is terminal. This is to stop the bomb wasting all its energy pulling onto the laser
---        if (event.id == world.event.S_EVENT_SHOT and event.initiator and event.weapon) then
---            if event.initiator.getGroup then
---                local group = event.initiator:getGroup()
---                if group then
---                    local groupName = group:getName()
---                    if groupName then
---                        local okExists, exists = pcall(event.weapon.isExist, event.weapon)
---                        if okExists and exists then
---                            for jtacName, jtacData in pairs(jtac.jtacs) do
---                                if jtacData then
---                                    local session = jtacData.session
---                                    if session and session.controlledFlight == groupName and session.state == "CLEARED_HOT" then
---                                        local okType, weaponType = pcall(event.weapon.getTypeName, event.weapon)
---                                        if okType and (string.find(weaponType, 'GBU') or weaponType == 'BOLT-117') then
---                                            env.info("LGB released: " .. weaponType, false)
---                                            jtacData.stopLasing = true
---                                            jtac.trackBombToGround({jtacName = jtacName, weapon = event.weapon})
---                                        end
---                                    end
---                                end
---                            end
---                        end
---                    end
---                end
---            end
---        end
---    end
 end
 world.addEventHandler(jtacEvents)
 if JTAC.enableInitSpawn then
     local spawncount = JTACS.seedCount or 6
-    JTAC.spawnJtacsAtRandomBPs(spawncount, 2) -- could maybe leave this in even in non-debug for some random JTACs on the field, but for now just for testing
+    JTAC.spawnJtacsAtRandomBPs(spawncount, 2)
     JTAC.spawnJtacsAtRandomBPs(spawncount, 1)
 end
