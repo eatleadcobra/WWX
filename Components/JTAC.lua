@@ -744,7 +744,7 @@ function jtac.retransmitCheck(param)
                         local targetDesc = session.briefData.targetDesc
                         message = "LASER HOT on " .. targetDesc .. ". code " .. jtacData.code
                         if remarks then
-                            message = message .. "\nREMARKS: " .. remarks
+                            message = message .. "\n\n> REMARKS: " .. remarks
                         end
                     else -- generic fallback message
                         message = "LASER HOT. code " .. jtacData.code
@@ -1039,7 +1039,7 @@ function jtac.findNearestFriendlies(jtacName, targetPoint)
 end
 
 function jtac.generateRemarks(jtacName, targetPoint)
-    local prefix = "\n    "
+    local prefix = "\n>     "
     local remarks = ""
     local targets = jtac.jtacs[jtacName].targetList
     local closestBp, distance = BattleControl.getClosestBp(targetPoint)
@@ -1289,7 +1289,7 @@ function jtac.build9Line(jtacName, targetName)
                             .. "> MARK: " .. markType .. "\n"
                             .. "> FRDLY: " .. friendlies .. "\n"
                             .. "> EGRESS: " .. egress .. "\n"
-                            .. "\nREMARKS: " .. remarks .. "\n"
+                            .. "\n> REMARKS: " .. remarks .. "\n"
                             .. "\nREADBACK CODE: " .. session.readbackCode
 
                         return briefText
