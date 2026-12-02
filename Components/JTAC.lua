@@ -1033,13 +1033,17 @@ function jtac.generateRemarks(jtacName, targetPoint)
     local sam, aaa = jtac.getSamOrAAAinTargetList(targets)
 
     if closestBp and distance and (closestBp > 0) and (distance > 0) then
-        remarks = prefix .. "Target is located " .. string.format("%.1f", (distance / 1852)) .. "NM from BP " .. closestBp .. "."
+        local distanceStr = string.format("%d", (distance / 1852)) .. "NM from BP "
+        if distanceStr == "0NM from BP " then
+            distanceStr = "at BP "
+        end
+        remarks = prefix .. "Target is located " .. distanceStr .. closestBp .. "."
     end
     if sam then
-        remarks = remarks .. prefix .. "expect SHORAD missile threat."
+        remarks = remarks .. prefix .. "Expect SHORAD missile threat."
     end
     if aaa then
-        remarks = remarks .. prefix .. "enemy AAA sighted near target."
+        remarks = remarks .. prefix .. "Enemy AAA sighted near target."
     end
     if targets then
         if #targets >= 10 then
@@ -1272,7 +1276,7 @@ function jtac.build9Line(jtacName, targetName)
                             .. "> MARK: " .. markType .. "\n"
                             .. "> FRDLY: " .. friendlies .. "\n"
                             .. "> EGRESS: " .. egress .. "\n"
-                            .. "REMARKS: " .. remarks .. "\n"
+                            .. "\nREMARKS: " .. remarks .. "\n"
                             .. "\nREADBACK CODE: " .. session.readbackCode
 
                         return briefText
