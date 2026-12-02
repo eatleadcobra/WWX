@@ -1033,23 +1033,23 @@ function jtac.generateRemarks(jtacName, targetPoint)
     local sam, aaa = jtac.getSamOrAAAinTargetList(targets)
 
     if closestBp and distance and (closestBp > 0) and (distance > 0) then
-        local distanceStr = string.format("%d", (distance / 1852)) .. "NM from BP "
-        if distanceStr == "0NM from BP " then
-            distanceStr = "at BP "
+        local distanceStr = string.format("%d", (distance / 1852)) .. "NM FRM BP "
+        if distanceStr == "0NM FRM BP " then
+            distanceStr = "AT BP "
         end
-        remarks = prefix .. "Target is located " .. distanceStr .. closestBp .. "."
+        remarks = prefix .. "TGT LOCATED " .. distanceStr .. closestBp .. "."
     end
     if sam then
-        remarks = remarks .. prefix .. "Expect SHORAD missile threat."
+        remarks = remarks .. prefix .. "HIGH SHORAD SAM THREAT."
     end
     if aaa then
-        remarks = remarks .. prefix .. "Enemy AAA sighted near target."
+        remarks = remarks .. prefix .. "AAA IN VICINITY."
     end
     if targets then
         if #targets >= 10 then
-            remarks = remarks .. prefix .. "Expect heavy resistance, BP is crawling with targets!"
+            remarks = remarks .. prefix .. "HIGH CONCENTRATION OF ENEMY FORCES."
         elseif #targets >= 5  then
-            remarks = remarks .. prefix .. "Expect strong resistance."
+            remarks = remarks .. prefix .. "MULTIPLE HOSTILE UNITS IN VICINITY."
         end
     end
     if remarks == "" then
