@@ -933,10 +933,12 @@ function jtac.detectAndPrioritise(jtacName)
         if targetTypes then
             local priorityList = jtac.getPriorityList(targetTypes)
             if priorityList and #priorityList > 0 then
+                jtac.jtacs[jtacName].targetList = priorityList
                 return priorityList
             end
         end
     end
+    jtac.jtacs[jtacName].targetList = nil
     return nil
 end
 
@@ -1022,6 +1024,59 @@ function jtac.findNearestFriendlies(jtacName, targetPoint)
     return "None in area"
 end
 
+function jtac.generateRemarks(jtacName, targetPoint)
+    local prefix = "\n    "
+    local remarks = ""
+    local targets = jtac.jtacs[jtacName].targetList
+    local closestBp, distance = BattleControl.getClosestBp(targetPoint)
+    local sam, aaa = jtac.getSamOrAAAinTargetList(targets)
+
+    if closestBp and distance and (closestBp > 0) and (distance > 0) then
+        remarks = prefix .. "Target is located " .. string.format("%.1f", (distance / 1852)) .. "NM from BP " .. closestBp .. "."
+    end
+    if sam then
+        remarks = remarks .. prefix .. "expect SHORAD missile threat."
+    end
+    if aaa then
+        remarks = remarks .. prefix .. "enemy AAA sighted near target."
+    end
+    if targets then
+        if #targets >= 10 then
+            remarks = remarks .. prefix .. "Expect heavy resistance, BP is crawling with targets!"
+        elseif #targets >= 5  then
+            remarks = remarks .. prefix .. "Expect strong resistance."
+        end
+    end
+    if remarks == "" then
+        remarks = "N/A"
+    end
+    return remarks
+end
+
+function jtac.getSamOrAAAinTargetList(targetList)
+    local sam = false
+    local aaa = false
+    if not targetList then
+        return sam, aaa
+    end
+    for i = 1, #targetList do
+        local targetUnit = Unit.getByName(targetList[i])
+        if targetUnit then
+            if targetUnit:hasAttribute("SAM") then
+                sam = true
+            elseif targetUnit:hasAttribute("AAA") then
+                aaa = true
+            else
+                break -- list is ordered SAMs, then AAA, then all other units, so if neither attribute found then we can skip the rest of the list
+            end
+        end
+        if aaa then
+            break -- if aaa is true then all sams already checked, so early exit
+        end
+    end
+    return sam, aaa
+end
+
 function jtac.computeEgress(jtacPoint, targetPoint)
     local bearing = Utils.GetBearingDeg(targetPoint, jtacPoint)
     local compass = Utils.degToCompass(bearing)
@@ -1036,6 +1091,7 @@ function jtac.buildVectorFromJtac(jtacPoint, targetPoint)
     end
     return "unknown"
 end
+
 function jtac.requestMarkJtacWithFlare(param)
     local jtacName = param.jtacName
     if param.groupName then
@@ -1043,7 +1099,7 @@ function jtac.requestMarkJtacWithFlare(param)
         jtac.transmitPlayer(jtacName, playerCallsign, "Request Flare", 30)
 
         local colour = math.random(0, 3)
-        local flareColour               
+        local flareColour
         if colour == 0 then
             flareColour = "green"
         elseif colour == 1 then
@@ -1076,9 +1132,11 @@ function jtac.requestMarkJtacWithFlare(param)
         timer.scheduleFunction(jtac.markJtacWithFlare, {jtacName = jtacName, colour = colour}, timer.getTime() + jtac.responseDelay)
     end
 end
+
 function jtac.scheduleTransmit(param)
     jtac.transmit(param.jtacName, param.message, param.duration, false)
 end
+
 function jtac.markJtacWithFlare(param)
     local jtacName = param.jtacName
     local colour = param.colour
@@ -1100,9 +1158,11 @@ function jtac.markJtacWithFlare(param)
         end
     end
 end
+
 function jtac.scheduleFlare(param)
     trigger.action.signalFlare(param.point, param.colour, param.azimuth)
 end
+
 function jtac.visualCheck(param)
     local nextRun = nil
     local jtacData = jtac.jtacs[param.jtacName]
@@ -1179,6 +1239,7 @@ function jtac.build9Line(jtacName, targetName)
                         local markType = "Laser " .. jtacData.code
                         local friendlies = jtac.findNearestFriendlies(jtacName, targetPoint)
                         local egress = jtac.computeEgress(jtacPoint, targetPoint)
+                        local remarks = jtac.generateRemarks(jtacName, targetPoint)
 
                         if session then
                             session.briefData = {
@@ -1210,7 +1271,7 @@ function jtac.build9Line(jtacName, targetName)
                             .. "> MARK: " .. markType .. "\n"
                             .. "> FRDLY: " .. friendlies .. "\n"
                             .. "> EGRESS: " .. egress .. "\n"
-                            .. "REMARKS: N/A\n"
+                            .. "REMARKS: " .. remarks .. "\n"
                             .. "\nREADBACK CODE: " .. session.readbackCode
 
                         return briefText
@@ -1986,6 +2047,7 @@ function jtac.buildJtacSubmenusForGroup(groupName)
                 jtac.jtacMenu[groupName] = {}
             end
             if not jtac.jtacMenu[groupName]["root"] then
+                ---@diagnostic disable-next-line: missing-parameter
                 jtac.jtacMenu[groupName]["root"] = missionCommands.addSubMenuForGroup(groupId, "JTAC")
             end
 
