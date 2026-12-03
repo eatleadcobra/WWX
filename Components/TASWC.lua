@@ -16,6 +16,11 @@ taswc.lastAirSent = {
     [2] = -1
 }
 
+taswc.playerGroups = {
+    [1] = {},
+    [2] = {}
+}
+
 taswc.prosecutorGroups = {
     [1] = {
 
@@ -72,7 +77,39 @@ taswc.colors = {
     [1] = {1,0,0,1},
     [2] = {0,0,1,1},
 }
+
+taswc.playerCancelRequests = {
+
+}
 local taswcEvents = {}
+
+
+
+function TASWC.addPlayerGroupCommands(playerCoalition, playerGroupName, playerGroupId)
+    local taswcMenu = missionCommands.addSubMenuForGroup(playerGroupId, "TASWC Vectoring", nil)
+    taswc.playerGroups[playerCoalition][playerGroupId] = {playerGroupName = playerGroupName, playerGroupId = playerGroupId, playerCoalition = playerCoalition, playerTaswcMenu = taswcMenu}
+    taswc.updatePlayerGroupMenus(playerCoalition)
+end
+
+function taswc.updatePlayerGroupMenus(coalitionId)
+    for playerGroupId, playerInfo in pairs(taswc.playerGroups[coalitionId]) do
+        missionCommands.removeItemForGroup(playerGroupId, playerInfo.playerTaswcMenu)
+        local taswcMenu = missionCommands.addSubMenuForGroup(playerGroupId, "TASWC Vectoring", nil)
+        --missionCommands.addCommandForGroup(playerGroupId, "Test TASWC Vector", taswcMenu, TASWC.guidanceLoop, {coalitionId = playerInfo.playerCoalition, playerName = playerInfo.playerGroupName, groupId = playerGroupId, contactName = contactName})
+        for contactName, contactInfo in pairs(taswc.contacts[coalitionId]) do
+            local contactId = taswc.contactIds[coalitionId][contactName]
+            if contactId then
+                missionCommands.addCommandForGroup(playerGroupId, "Vector to contact " .. contactId, taswcMenu, TASWC.guidanceLoop, {coalitionId = playerInfo.playerCoalition, playerName = playerInfo.playerGroupName, groupId = playerGroupId, contactName = contactName})
+            end
+        end
+        missionCommands.addCommandForGroup(playerGroupId, "Cancel TASWC Guidance", taswcMenu, taswc.playerCancelSet, playerInfo.playerGroupName)
+    end
+end
+
+function taswc.playerCancelSet(playerGroupName)
+    taswc.playerCancelRequests[playerGroupName] = true
+end
+
 function taswcEvents:onEvent(event)
     --on mark change
     if (event.id == world.event.S_EVENT_MARK_CHANGE) then
@@ -148,9 +185,9 @@ function taswcEvents:onEvent(event)
                                 trigger.action.removeMark(event.idx)
                             end
                         elseif DEBUG then  -- only failover to debug when running locally
-                            local contactToAdd, contactType = taswc.findNearbyUnit(2, event.pos)
+                            local contactToAdd, contactType = taswc.findNearbyUnit(1, event.pos)
                             if contactToAdd and contactType then
-                                TASWC.addContact(2, contactToAdd, contactType)
+                                TASWC.addContact(1, contactToAdd, contactType)
                                 taswc.updateContacts()
                                 trigger.action.removeMark(event.idx)
                             end
@@ -217,6 +254,7 @@ function TASWC.addContact(coalitionId, contactName, contactType)
         taswc.contacts[coalitionId][contactName].spottedTime = timer.getTime()
     else
         taswc.contacts[coalitionId][contactName] = {contactName = contactName, markups = {[1] = 0, [2] = 0,[3] = 0}, point = nil, heading = 0, speed = 0, vid = 0, contactType = contactType, engaged = false, engagedBy = "", spottedTime = timer:getTime()}
+        taswc.updatePlayerGroupMenus(coalitionId)
     end
 end
 
@@ -288,6 +326,7 @@ function taswc.updateContacts()
             end
             if contactLost then
                 trigger.action.outTextForCoalition(c, "Contact " .. taswc.contactIds[c][contactName] .. " lost.", 15, false)
+                taswc.updatePlayerGroupMenus(c)
                 for i = 1, #contactInfo.markups do
                     trigger.action.removeMark(contactInfo.markups[i])
                 end
@@ -635,6 +674,58 @@ function taswc.findNearbyGroups(coalitionId, searchPoint, searchRadius, sonarEna
     world.searchObjects(Object.Category.UNIT, volS, ifFound)
     return foundGroups
 end
+
+function TASWC.getContactNameFromId(coalitionId, contactId)
+    local returncontactname = nil
+    for contactName, foundContactId in pairs(taswc.contactIds[coalitionId]) do
+        if contactId == foundContactId then
+            returncontactname = contactName
+        end
+    end
+    return returncontactname
+end
+--- TASWC Vectoring
+function TASWC.guidanceLoop(param)
+    if not taswc.playerCancelRequests[param.playerName] then
+        if param.contactName then
+            local playerGroup = Group.getByName(param.playerName)
+            if playerGroup then
+                local playerUnit = playerGroup:getUnit(1)
+                if playerUnit then
+                    local playerPoint = playerUnit:getPoint()
+                    if playerPoint then
+                        local contact = taswc.contacts[param.coalitionId][param.contactName]
+                        if contact then
+                            local contactAlive = Unit.getByName(contact.contactName)
+                            if contactAlive then
+                                local contactPoint = contact.point
+                                if contactPoint then
+                                    local braaParam = {
+                                        fromPoint = playerPoint,
+                                        toPoint = contactPoint
+                                    }
+                                    local bearingInDeg, distanceToTargetStringM, distanceToTargetStringI = DF_UTILS.calculateBRAAFromPoints(braaParam)
+                                    local braString = "Contact: " .. taswc.contactIds[param.coalitionId][param.contactName] .. "\nBR: " .. string.format("%.0f", bearingInDeg) .. "° for " .. distanceToTargetStringM .. "km / " .. distanceToTargetStringI .."nmi"
+                                    trigger.action.outTextForGroup(param.groupId, braString, 4, false)
+                                    timer.scheduleFunction(TASWC.guidanceLoop, param, timer:getTime()+5)
+                                end
+                            else
+                                trigger.action.outTextForGroup(param.groupId, "Target lost", 15, false)
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    else
+        if taswc.playerCancelRequests[param.playerName] then
+            trigger.action.outTextForGroup(param.groupId, "Guidance cancelled.", 15, false)
+            taswc.playerCancelRequests[param.playerName] = nil
+        end
+    end
+end
+---END TASWC Vectoring
+
 
 
 function taswc.drawContact(coalitionId, contactName, contactType)

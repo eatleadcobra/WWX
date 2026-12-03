@@ -714,6 +714,9 @@ function dfcEvents:onEvent(event)
                 if SUBS and DFS.madAircraft[event.initiator:getTypeName()] then
                     dfc.addRadioCommandsForMADGroup(event.initiator:getGroup():getName())
                 end
+                if TASWC then
+                    TASWC.addPlayerGroupCommands(event.initiator:getGroup():getCoalition(), event.initiator:getGroup():getName(), event.initiator:getGroup():getID())
+                end
                 if REAPER and DFS.reapers[event.initiator:getTypeName()] then
                     Reaper.addRadioCommandsForReaperGroup(event.initiator:getGroup():getName())
                 end
