@@ -1,19 +1,5 @@
 -- This script functions as a centralized command and control for theater anti submarine operations
--- Phase 1 : functions for this are here but contact finding and reporting should be handled from the ship handler loops
--- 1. Gather intel from escort ships: subs in active sonar range and periscopes in radar range and sonobuoys
--- 2. Generate a list of reports from all ships.
 
--- 3. Update a map drawing area with the reports for planes that can't tune / don't want to tune. DONE
--- 4. Draw report locations on the map DONE
--- Phase 2
-
--- 1. Do this with script in general from one place, not per ship. Must be in range of a guiding unit though to be on "datalink"
-
--- Phase 3
--- 1. Send depth charge bombers after tracked sub contacts 
--- 2. Send ships after surface contacts
-
--- mist respawn group keeps dynamic spawns working. Do this for off shore surface prosecutorGroups so players can spawn a helo and blow up subs they find 
 TASWC = {}
 local taswc = {}
 local contactFadeTime = 1200 -- twenty minutes
@@ -769,5 +755,7 @@ function taswc.mainloop()
     taswc.checkPatrols()
     timer.scheduleFunction(taswc.mainloop, nil, timer:getTime() + 10)
 end
-taswc.init()
-taswc.mainloop()
+if FIXEDWINGANTISHIPGROUPS or PROSECUTORS then
+    taswc.init()
+    taswc.mainloop()
+end

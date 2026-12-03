@@ -1785,12 +1785,6 @@ function dfc.shippingLoop()
     end
     timer.scheduleFunction(dfc.shippingLoop, nil, timer.getTime() + 60)
 end
-function dfc.randomshippingLoop()
-    for i = 1, #ADVANCEDSHIPPING.builtRoutesRandom do
-       CpyControl.newNeutralShip(i)
-    end
-    timer.scheduleFunction(dfc.randomshippingLoop, nil, timer.getTime() + DFS.status.shipConvoyInterval)
-end
 local trainLoopInterval = 10
 function dfc.runtrains()
     env.info("Running trains...", false)
@@ -2854,16 +2848,51 @@ function dfc.hvbss(boardingGroupName, dropPoint, boardingCoalition, droppingGrou
                 if foundShip then
                     DFS.raidedShips[closestShip.groupName] = 1
                     foundShip:getController():setOnOff(false)
-                    timer.scheduleFunction(dfc.startBoat, closestShip.groupName, timer:getTime()+305)
-                    trigger.action.outTextForGroup(droppingGroupID, "Marines are securing ship and cargo!", 30, false)
+                    trigger.action.outTextForGroup(droppingGroupID, "Marines are taking control of the ship!", 30, false)
+                    timer.scheduleFunction(dfc.destroyGroup, boardingGroupName, timer:getTime()+125)
                     if PIRACY then
-                        timer.scheduleFunction(dfc.cargoBoat, {shipName = closestShip.groupName, boardingCoalition = boardingCoalition, boardingGroupName = boardingGroupName, boardingPlayerName = droppingPlayerName}, timer:getTime()+120)
+                        local shipCpy = CpyControl.getCompanyByGroupName(closestShip.groupName)
+                        if shipCpy then
+                            local route = dfc.getPiracyRouteForCoaltion(1)
+                            shipCpy:updateMission(route, -1, 99)
+                            shipCpy:despawn()
+                            shipCpy.units = {[1] = Platoons[shipCpy.coalitionId]["Shipping"][1]}
+                            shipCpy.coalitionId = boardingCoalition
+                            shipCpy:spawn()
+                            if WWEvents then
+                                WWEvents.playerCapturedShip(droppingPlayerName, boardingCoalition, " captured a cargo ship!")
+                            end
+                        end
+                    else
+                        timer.scheduleFunction(dfc.destroyShip, closestShip.groupName, timer:getTime() + 300)
                     end
                 end
             end
         end
     end
 end
+
+
+function dfc.testPiracy(groupName)
+    local closestShip = {}
+    closestShip.groupName = groupName
+    trigger.action.outText("Testing piracy on " .. groupName, 10, false)
+    DFS.raidedShips[closestShip.groupName] = 1
+    if PIRACY then
+        local shipCpy = CpyControl.getCompanyByGroupName(closestShip.groupName)
+        if shipCpy then
+            local route = dfc.getPiracyRouteForCoaltion(1)
+            shipCpy:updateMission(route, -1, 99)
+            shipCpy:despawn()
+            shipCpy.units = {[1] = Platoons[shipCpy.coalitionId]["Shipping"][1]}
+            shipCpy.coalitionId = 1
+            shipCpy:spawn()
+        end
+    else
+        timer.scheduleFunction(dfc.destroyShip, closestShip.groupName, timer:getTime() + 300)
+    end
+end
+
 function dfc.destroyShip(shipName)
     local shipGroup = Group.getByName(shipName)
     if shipGroup then
@@ -2876,34 +2905,16 @@ function dfc.destroyShip(shipName)
         end
     end
 end
--- shipName, boatSpawnPoint, explFuncId
-function dfc.cargoBoat(param)
-    if param.boardingPlayerName == nil then param.boardingPlayerName = "Name not found" end
-    if Group.getByName(param.boardingGroupName) then
-        local shipGroup = Group.getByName(param.shipName)
-        if shipGroup then
-            local shipUnit = shipGroup:getUnit(1)
-            if shipUnit then
-                local shipPoint = shipUnit:getPoint()
-                if shipPoint then
-                    -- find correct route to port based on current location
-                    -- find company for ship
-                    -- set waypoints for ship 
-                    local shipCpy = CpyControl.getCompanyByGroupName(param.shipName)
-                    if shipCpy then
-                        local route = {shipCpy.point, trigger.misc.getZone("ocean-4").point, trigger.misc.getZone("port-isk").point}
-                        if param.boardingCoalition == 1 then
-                            route = {shipCpy.point, trigger.misc.getZone("ocean-3").point, trigger.misc.getZone("port-ltk").point}
-                        end
-                        shipCpy:updateMission(route, -1, 99)
-                        if WWEvents then
-                            WWEvents.playerCapturedShip(param.boardingPlayerName, param.boardingCoalition, " captured a cargo ship!")
-                        end
-                    end
-                end
-            end
+
+function dfc.getPiracyRouteForCoaltion(coalitionId)
+    local listOfPoints = {}
+    for i = 1, 20 do
+        local zone = trigger.misc.getZone(coalitionId.."-pwp-"..i)
+        if zone and zone.point then
+            table.insert(listOfPoints, zone.point)
         end
     end
+    return listOfPoints
 end
 function dfc.startBoat(boatName)
     local pirateGroup = Group.getByName(boatName)
@@ -3531,7 +3542,6 @@ dfc.initSpawns()
 dfc.createSupplyDrawings()
 dfc.initConvoys()
 timer.scheduleFunction(dfc.shippingLoop, nil, timer:getTime() + 30)
---timer.scheduleFunction(dfc.randomshippingLoop, nil, timer:getTime() + 900)
 if BOMBERS then
     timer.scheduleFunction(dfc.bomberLoop, nil, timer.getTime()+DFS.status.bomberInterval)
 end

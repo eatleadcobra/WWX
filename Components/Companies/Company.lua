@@ -88,10 +88,11 @@ function Company.newCustomPlt(coalitionId, persistent, units, onRoad, convoy, sh
     return newCpy
 end
 
-function Company.new(coalitionId, persistent, platoons, onRoad, convoy, ship, convoyParam, navalUnit)
+function Company.new(coalitionId, persistent, platoons, onRoad, convoy, ship, convoyParam, navalUnit, neutral)
     local newCpy = Company:deepcopy()
     newCpy.id = Utils.uuid()
     newCpy.coalitionId = coalitionId
+    newCpy.neutral = neutral
     if navalUnit then
         newCpy.groupType = 3
     end
@@ -157,6 +158,7 @@ function Company.newFromTable(cpyData)
     newCpy.playerControllable = cpyData.playerControllable
     newCpy.spawnTime = 0
     newCpy.insertPoint = cpyData.insertPoint
+    newCpy.neutral = cpyData.neutral
     return newCpy
 end
 function Company.setWaypoints(self, waypoints, bp, speed)
@@ -234,7 +236,9 @@ function Company.spawn(self, options)
     end
     self.groupName = cpyGroupTable["name"]
     --spawn group
-    coalition.addGroup(80+(2-self.coalitionId), self.groupType, cpyGroupTable)
+    local spawnCountry = 80+(2-self.coalitionId)
+    if self.neutral then spawnCountry = 82 end
+    coalition.addGroup(spawnCountry, self.groupType, cpyGroupTable)
     if self.isConvoy then
         self.convoyParam.convoyName = self.groupName
         DFS.checkConvoy(self.convoyParam)

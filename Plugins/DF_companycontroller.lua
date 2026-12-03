@@ -69,6 +69,7 @@ function cpyctl.saveCompanies()
             convoyParam = v.convoyParam,
             groupType = v.groupType,
             insertPoint = v.insertPoint,
+            neutral = v.neutral
         }
         companiesData[v.id] = cpyData
     end
