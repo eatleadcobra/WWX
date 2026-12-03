@@ -106,6 +106,24 @@ function taswcEvents:onEvent(event)
                                 TASWC.idContact(2, contactToId, coId)
                             end
                         end
+                    else
+                        local coIdString = string.upper(string.sub(event.text,4,#event.text):gsub("%s+", ""))
+                        if coIdString == "RED" then
+                            coId = 1
+                        elseif coIdString == "BLUE" then
+                            coId = 2
+                        end
+                        if not debug then
+                            local contactToId = taswc.findNearbyContact(playerCoalition, event.pos)
+                            if contactToId then
+                                TASWC.idContact(playerCoalition, contactToId, coId)
+                            end
+                        elseif DEBUG then -- only failover to debug when running locally
+                            local contactToId = taswc.findNearbyContact(2, event.pos)
+                            if contactToId then
+                                TASWC.idContact(2, contactToId, coId)
+                            end
+                        end
                     end
                     trigger.action.removeMark(event.idx)
                 end

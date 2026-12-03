@@ -2849,25 +2849,35 @@ function dfc.hvbss(boardingGroupName, dropPoint, boardingCoalition, droppingGrou
                     DFS.raidedShips[closestShip.groupName] = 1
                     foundShip:getController():setOnOff(false)
                     trigger.action.outTextForGroup(droppingGroupID, "Marines are taking control of the ship!", 30, false)
-                    timer.scheduleFunction(dfc.destroyGroup, boardingGroupName, timer:getTime()+125)
-                    if PIRACY then
-                        local shipCpy = CpyControl.getCompanyByGroupName(closestShip.groupName)
-                        if shipCpy then
-                            local route = dfc.getPiracyRouteForCoaltion(1)
-                            shipCpy:updateMission(route, -1, 99)
-                            shipCpy:despawn()
-                            shipCpy.units = {[1] = Platoons[shipCpy.coalitionId]["Shipping"][1]}
-                            shipCpy.coalitionId = boardingCoalition
-                            shipCpy:spawn()
-                            if WWEvents then
-                                WWEvents.playerCapturedShip(droppingPlayerName, boardingCoalition, " captured a cargo ship!")
-                            end
-                        end
+                    timer.scheduleFunction(dfc.destroyGroup, boardingGroupName, timer:getTime()+60)
+                    local shipCpy = CpyControl.getCompanyByGroupName(closestShip.groupName)
+                    if PIRACY and shipCpy then
+                        timer.scheduleFunction(dfc.executePirateAction, {targetShipGroupname = closestShip.groupName, boardingCoalition = boardingCoalition, droppingPlayerName = droppingPlayerName}, timer:getTime() + 60)
                     else
-                        timer.scheduleFunction(dfc.destroyShip, closestShip.groupName, timer:getTime() + 300)
+                        trigger.action.outTextForGroup(droppingGroupID, "Ship is rigged to explode in 2 minutes!", 30, false)
+                        timer.scheduleFunction(dfc.destroyShip, closestShip.groupName, timer:getTime() + 120)
                     end
                 end
             end
+        end
+    end
+end
+
+--targetShipGroupname, boardingCoalition, droppingPlayerName
+function dfc.executePirateAction(param)
+    local shipCpy = CpyControl.getCompanyByGroupName(param.targetShipGroupname)
+    if shipCpy then
+        local route = dfc.getPiracyRouteForCoaltion(param.boardingCoalition)
+        shipCpy:updateMission(route, -1, 99)
+        shipCpy:despawn()
+        if shipCpy.coalitionId ~= 0 then
+            shipCpy.units = {[1] = Platoons[shipCpy.coalitionId]["Shipping"][1]}
+        end
+        shipCpy.neutral = false
+        shipCpy.coalitionId = param.boardingCoalition
+        shipCpy:spawn()
+        if WWEvents then
+            WWEvents.playerCapturedShip(param.droppingPlayerName, param.boardingCoalition, " captured a cargo ship!")
         end
     end
 end
@@ -2884,6 +2894,7 @@ function dfc.testPiracy(groupName)
             local route = dfc.getPiracyRouteForCoaltion(1)
             shipCpy:updateMission(route, -1, 99)
             shipCpy:despawn()
+            -- shipCpy.neutral = true
             shipCpy.units = {[1] = Platoons[shipCpy.coalitionId]["Shipping"][1]}
             shipCpy.coalitionId = 1
             shipCpy:spawn()
