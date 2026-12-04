@@ -702,7 +702,7 @@ function cpyctl.getShipPoints(coalitionId, overrideStartPoint)
         local nextShipWP = trigger.misc.getZone(coalitionId.."-shiproute-"..i)
         if nextShipWP then
             local shipPoint = nextShipWP.point
-            table.insert(shipPoints, shipPoint)
+            table.insert(shipPoints, {x = shipPoint.x, y = 0, z = shipPoint.z})
         end
     end
     return shipPoints
