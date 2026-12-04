@@ -57,7 +57,7 @@ taswc.messageBoxIds = {
 }
 
 taswc.markups = {
-    [1]  = {},
+    [1] = {},
     [2] = {}
 }
 
@@ -86,9 +86,11 @@ local taswcEvents = {}
 
 
 function TASWC.addPlayerGroupCommands(playerCoalition, playerGroupName, playerGroupId)
-    local taswcMenu = missionCommands.addSubMenuForGroup(playerGroupId, "TASWC Vectoring", nil)
-    taswc.playerGroups[playerCoalition][playerGroupId] = {playerGroupName = playerGroupName, playerGroupId = playerGroupId, playerCoalition = playerCoalition, playerTaswcMenu = taswcMenu}
-    taswc.updatePlayerGroupMenus(playerCoalition)
+    if playerCoalition and playerGroupName and playerGroupId then
+        local taswcMenu = missionCommands.addSubMenuForGroup(playerGroupId, "TASWC Vectoring", nil)
+        taswc.playerGroups[playerCoalition][playerGroupId] = {playerGroupName = playerGroupName, playerGroupId = playerGroupId, playerCoalition = playerCoalition, playerTaswcMenu = taswcMenu}
+        taswc.updatePlayerGroupMenus(playerCoalition)
+    end
 end
 
 function taswc.updatePlayerGroupMenus(coalitionId)
@@ -185,9 +187,9 @@ function taswcEvents:onEvent(event)
                                 trigger.action.removeMark(event.idx)
                             end
                         elseif DEBUG then  -- only failover to debug when running locally
-                            local contactToAdd, contactType = taswc.findNearbyUnit(1, event.pos)
+                            local contactToAdd, contactType = taswc.findNearbyUnit(2, event.pos)
                             if contactToAdd and contactType then
-                                TASWC.addContact(1, contactToAdd, contactType)
+                                TASWC.addContact(2, contactToAdd, contactType)
                                 taswc.updateContacts()
                                 trigger.action.removeMark(event.idx)
                             end
@@ -728,6 +730,10 @@ end
 
 
 
+local contactBaseleglength = 800
+local contactLineWidth = 100
+local contactDotRadius = 100
+
 function taswc.drawContact(coalitionId, contactName, contactType)
     local contactInfo = taswc.contacts[coalitionId][contactName]
     if contactInfo then
@@ -749,22 +755,21 @@ function taswc.drawContact(coalitionId, contactName, contactType)
         end
     end
 end
-
 function taswc.drawSubsurfaceEnemy(coalitionId, contactInfo) -- half diamond
     local contactPoint = contactInfo.point
     local dotId = DrawingTools.newMarkId()
     local chevronId = DrawingTools.newMarkId()
-    local lowerI = {x = contactPoint.x - 200, y = 0, z = contactPoint.z}
-    local lowerO = {x = contactPoint.x - 240, y = 0, z = contactPoint.z}
-    local leftI = {x = contactPoint.x, y = 0, z = contactPoint.z - 200}
-    local leftO = {x = contactPoint.x, y = 0, z = contactPoint.z - 240}
-    local rightI = {x = contactPoint.x, y = 0, z = contactPoint.z + 200}
-    local rightO = {x = contactPoint.x, y = 0, z = contactPoint.z + 240}
+    local lowerI = {x = contactPoint.x - contactBaseleglength, y = 0, z = contactPoint.z}
+    local lowerO = {x = contactPoint.x - contactBaseleglength - contactLineWidth, y = 0, z = contactPoint.z}
+    local leftI = {x = contactPoint.x, y = 0, z = contactPoint.z - contactBaseleglength}
+    local leftO = {x = contactPoint.x, y = 0, z = contactPoint.z - contactBaseleglength - contactLineWidth}
+    local rightI = {x = contactPoint.x, y = 0, z = contactPoint.z + contactBaseleglength}
+    local rightO = {x = contactPoint.x, y = 0, z = contactPoint.z + contactBaseleglength + contactLineWidth}
 
     table.insert(contactInfo.markups, dotId)
     table.insert(contactInfo.markups, chevronId)
 
-    trigger.action.circleToAll(coalitionId, dotId, contactPoint, 50, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
+    trigger.action.circleToAll(coalitionId, dotId, contactPoint, contactDotRadius, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
     trigger.action.markupToAll(7, coalitionId, chevronId, leftI, lowerI, rightI, rightO, lowerO, leftO, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
 end
 function taswc.drawSubsurfaceContact(coalitionId, contactInfo) -- half square
@@ -772,40 +777,40 @@ function taswc.drawSubsurfaceContact(coalitionId, contactInfo) -- half square
     local dotId = DrawingTools.newMarkId()
     local bracketId = DrawingTools.newMarkId()
 
-    local topLO = {x = contactPoint.x, y = 0, z = contactPoint.z - 240}
-    local topLI = {x = contactPoint.x, y = 0, z = contactPoint.z - 200}
-    local centerL = {x = contactPoint.x - 200, y = 0, z = contactPoint.z - 200}
-    local centerR = {x = contactPoint.x - 200, y = 0, z = contactPoint.z + 200}
-    local topRO = {x = contactPoint.x, y = 0, z = contactPoint.z + 240}
-    local topRI = {x = contactPoint.x, y = 0, z = contactPoint.z + 200}
-    local bottomR = {x = contactPoint.x - 240, y = 0, z = contactPoint.z + 240}
-    local bottomL = {x = contactPoint.x - 240, y = 0, z = contactPoint.z - 240}
+    local topLO = {x = contactPoint.x, y = 0, z = contactPoint.z - contactBaseleglength - contactLineWidth}
+    local topLI = {x = contactPoint.x, y = 0, z = contactPoint.z - contactBaseleglength}
+    local centerL = {x = contactPoint.x - contactBaseleglength, y = 0, z = contactPoint.z - contactBaseleglength}
+    local centerR = {x = contactPoint.x - contactBaseleglength, y = 0, z = contactPoint.z + contactBaseleglength}
+    local topRO = {x = contactPoint.x, y = 0, z = contactPoint.z + contactBaseleglength + contactLineWidth}
+    local topRI = {x = contactPoint.x, y = 0, z = contactPoint.z + contactBaseleglength}
+    local bottomR = {x = contactPoint.x - contactBaseleglength - contactLineWidth, y = 0, z = contactPoint.z + contactBaseleglength + contactLineWidth}
+    local bottomL = {x = contactPoint.x - contactBaseleglength - contactLineWidth, y = 0, z = contactPoint.z - contactBaseleglength - contactLineWidth}
 
     table.insert(contactInfo.markups, dotId)
     table.insert(contactInfo.markups, bracketId)
 
-    trigger.action.circleToAll(coalitionId, dotId, contactPoint, 50, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
+    trigger.action.circleToAll(coalitionId, dotId, contactPoint, contactDotRadius, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
     trigger.action.markupToAll(7, coalitionId, bracketId, topLI, centerL, centerR, topRI, topRO, bottomR, bottomL, topLO, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
 end
 function taswc.drawSurfaceEnemy(coalitionId, contactInfo) -- diamond
     local contactPoint = contactInfo.point
     local dotId = DrawingTools.newMarkId()
     local diamondId = DrawingTools.newMarkId()
-    local lowerI = {x = contactPoint.x - 200, y = 0, z = contactPoint.z}
-    local lowerO = {x = contactPoint.x - 240, y = 0, z = contactPoint.z}
-    local leftI = {x = contactPoint.x, y = 0, z = contactPoint.z - 200}
-    local leftO = {x = contactPoint.x, y = 0, z = contactPoint.z - 240}
-    local upperI1 = {x = contactPoint.x + 200, y = 0, z = contactPoint.z+0.1}
-    local upperO1 = {x = contactPoint.x + 240, y = 0, z = contactPoint.z+0.1}
-    local upperI2 = {x = contactPoint.x + 200, y = 0, z = contactPoint.z-0.1}
-    local upperO2 = {x = contactPoint.x + 240, y = 0, z = contactPoint.z-0.1}
-    local rightI = {x = contactPoint.x, y = 0, z = contactPoint.z + 200}
-    local rightO = {x = contactPoint.x, y = 0, z = contactPoint.z + 240}
+    local lowerI = {x = contactPoint.x - contactBaseleglength, y = 0, z = contactPoint.z}
+    local lowerO = {x = contactPoint.x - contactBaseleglength - contactLineWidth, y = 0, z = contactPoint.z}
+    local leftI = {x = contactPoint.x, y = 0, z = contactPoint.z - contactBaseleglength}
+    local leftO = {x = contactPoint.x, y = 0, z = contactPoint.z - contactBaseleglength - contactLineWidth}
+    local upperI1 = {x = contactPoint.x + contactBaseleglength, y = 0, z = contactPoint.z+0.1}
+    local upperO1 = {x = contactPoint.x + contactBaseleglength + contactLineWidth, y = 0, z = contactPoint.z+0.1}
+    local upperI2 = {x = contactPoint.x + contactBaseleglength, y = 0, z = contactPoint.z-0.1}
+    local upperO2 = {x = contactPoint.x + contactBaseleglength + contactLineWidth, y = 0, z = contactPoint.z-0.1}
+    local rightI = {x = contactPoint.x, y = 0, z = contactPoint.z + contactBaseleglength}
+    local rightO = {x = contactPoint.x, y = 0, z = contactPoint.z + contactBaseleglength + contactLineWidth}
 
     table.insert(contactInfo.markups, dotId)
     table.insert(contactInfo.markups, diamondId)
 
-    trigger.action.circleToAll(coalitionId, dotId, contactPoint, 50, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
+    trigger.action.circleToAll(coalitionId, dotId, contactPoint, contactDotRadius, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
     trigger.action.markupToAll(7, coalitionId, diamondId, upperO1, rightO, lowerO, leftO, upperO2, upperI2, leftI, lowerI, rightI, upperI1, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
 
 end
@@ -813,23 +818,23 @@ function taswc.drawSurfaceContact(coalitionId, contactInfo) -- square
     local contactPoint = contactInfo.point
     local dotId = DrawingTools.newMarkId()
     local squareId = DrawingTools.newMarkId()
-    local centerI1 = {x = contactPoint.x + 200, y = 0, z = contactPoint.z+0.1}
-    local centerO1 = {x = contactPoint.x + 240, y = 0, z = contactPoint.z+0.1}
-    local centerI2 = {x = contactPoint.x + 200, y = 0, z = contactPoint.z-0.1}
-    local centerO2 = {x = contactPoint.x + 240, y = 0, z = contactPoint.z-0.1}
-    local topRO = {x = contactPoint.x + 240, y = 0, z = contactPoint.z + 240}
-    local topRI = {x = contactPoint.x + 200, y = 0, z = contactPoint.z + 200}
-    local bottomRO = {x = contactPoint.x - 240, y = 0, z = contactPoint.z + 240}
-    local bottomRI = {x = contactPoint.x - 200, y = 0, z = contactPoint.z + 200}
-    local bottomLO = {x = contactPoint.x - 240, y = 0, z = contactPoint.z - 240}
-    local bottomLI = {x = contactPoint.x - 200, y = 0, z = contactPoint.z - 200}
-    local topLO = {x = contactPoint.x + 240, y = 0, z = contactPoint.z - 240}
-    local topLI = {x = contactPoint.x + 200, y = 0, z = contactPoint.z - 200}
+    local centerI1 = {x = contactPoint.x + contactBaseleglength, y = 0, z = contactPoint.z+0.1}
+    local centerO1 = {x = contactPoint.x + contactBaseleglength + contactLineWidth, y = 0, z = contactPoint.z+0.1}
+    local centerI2 = {x = contactPoint.x + contactBaseleglength, y = 0, z = contactPoint.z-0.1}
+    local centerO2 = {x = contactPoint.x + contactBaseleglength + contactLineWidth, y = 0, z = contactPoint.z-0.1}
+    local topRO = {x = contactPoint.x + contactBaseleglength + contactLineWidth, y = 0, z = contactPoint.z + contactBaseleglength + contactLineWidth}
+    local topRI = {x = contactPoint.x + contactBaseleglength, y = 0, z = contactPoint.z + contactBaseleglength}
+    local bottomRO = {x = contactPoint.x - contactBaseleglength - contactLineWidth, y = 0, z = contactPoint.z + contactBaseleglength + contactLineWidth}
+    local bottomRI = {x = contactPoint.x - contactBaseleglength, y = 0, z = contactPoint.z + contactBaseleglength}
+    local bottomLO = {x = contactPoint.x - contactBaseleglength - contactLineWidth, y = 0, z = contactPoint.z - contactBaseleglength - contactLineWidth}
+    local bottomLI = {x = contactPoint.x - contactBaseleglength, y = 0, z = contactPoint.z - contactBaseleglength}
+    local topLO = {x = contactPoint.x + contactBaseleglength + contactLineWidth, y = 0, z = contactPoint.z - contactBaseleglength - contactLineWidth}
+    local topLI = {x = contactPoint.x + contactBaseleglength, y = 0, z = contactPoint.z - contactBaseleglength}
 
     table.insert(contactInfo.markups, dotId)
     table.insert(contactInfo.markups, squareId)
 
-    trigger.action.circleToAll(coalitionId, dotId, contactPoint, 50, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
+    trigger.action.circleToAll(coalitionId, dotId, contactPoint, contactDotRadius, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
     trigger.action.markupToAll(7, coalitionId, squareId, centerO1, topRO, bottomRO, bottomLO, topLO, centerO2, centerI2, topLI, bottomLI, bottomRI, topRI, centerI1, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
 end
 
