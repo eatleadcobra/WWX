@@ -116,10 +116,10 @@ function CODAR.pairsLoop()
             if v.markups.bearingLineId ~= nil then trigger.action.removeMark(v.markups.bearingLineId) end
             local closestSub, allSubs = CODAR.searchFromPoint(v.point, basePairRange)
             if TASWC and allSubs then
-                    for i = 1, #allSubs do
-                        TASWC.addContact(c, allSubs[i].name, "sub")
-                        --TASWC.idContact(c, allSubs[i].name, allSubs[i].coalitionId)
-                    end
+                for i = 1, #allSubs do
+                    TASWC.addContact(c, allSubs[i].name, "sub")
+                    --TASWC.idContact(c, allSubs[i].name, allSubs[i].coalitionId)
+                end
             end
             if closestSub then
                 local subPoint = closestSub.point
@@ -150,7 +150,7 @@ function CODAR.searchFromPoint(point, range)
                 local distance = Utils.PointDistance(point, subPoint)
                 env.info("CODAR Found submarine " .. foundItem:getName() .. " distance: " .. distance, false)
                 if distance ~= nil then
-                    table.insert(allSubs, {distance = distance, point = subPoint, name = foundItem:getGroup():getName(), coalitionId = foundItem:getCoalition()})
+                    table.insert(allSubs, {distance = distance, point = subPoint, name = foundItem:getName(), coalitionId = foundItem:getCoalition()})
                     if closestSub.distance == nil or distance < closestSub.distance then
                         closestSub.distance = distance
                         closestSub.point = subPoint
