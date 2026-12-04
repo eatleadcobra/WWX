@@ -396,6 +396,12 @@ function cpyctl.cpyStatusLoop()
                 --cpy:updateMarks()
                 local destinationPoint = cpy.waypoints[#cpy.waypoints]
                 local currentPoint = cpy.point
+                if currentPoint.y < -1000 then
+                    env.info("Company " .. cpy.id .. " is more than 1000 meters below the map", false)
+                    cpy:despawn()
+                    table.remove(CompanyIDs[c], i)
+                    break
+                end
                 if CONTROLLABLE_COMPANIES and (Utils.PointDistance(currentPoint, destinationPoint) < controllableDistance) and not cpy.playerControllable then
                     if cpy.cpyType then
                         if cpy.cpyType == "JTAC" then
@@ -709,7 +715,7 @@ function cpyctl.getNeutralShipPoints(routeOverride)
         local nextShipWP = trigger.misc.getZone("n-shiproute-"..route.."-"..i)
         if nextShipWP then
             local shipPoint = nextShipWP.point
-            table.insert(shipPoints, shipPoint)
+            table.insert(shipPoints, {x = shipPoint.x, y = 0, z = shipPoint.z})
         end
     end
     return shipPoints
