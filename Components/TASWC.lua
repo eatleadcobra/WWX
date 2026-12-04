@@ -292,7 +292,7 @@ function taswc.updateContacts()
             if contactInfo.age > contactFadeTime then
                 contactLost = true
             end
-            if contactInfo.age <= loopDelay then
+            if contactInfo.age <= loopDelay*30 then
                 contactUpdated = true
             end
             if contactUnit then
