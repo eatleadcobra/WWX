@@ -2,6 +2,7 @@
 
 TASWC = {}
 local taswc = {}
+local loopDelay = 10
 local contactFadeTime = 1200 -- twenty minutes
 local visualSearchRange = 5000 --5km to the horizon 
 local defaultSonarRange = 12000
@@ -285,9 +286,14 @@ function taswc.updateContacts()
         taswc.messages[c] = "  TASWC NOTICE  \n  Known Contacts:  \n"
         for contactName, contactInfo in pairs(taswc.contacts[c]) do
             local contactLost = false
+            local contactUpdated = false
             local contactUnit = Unit.getByName(contactName)
-            if timer:getTime() - contactInfo.spottedTime > contactFadeTime then
+            contactInfo.age = timer:getTime() - contactInfo.spottedTime
+            if contactInfo.age > contactFadeTime then
                 contactLost = true
+            end
+            if contactInfo.age <= loopDelay then
+                contactUpdated = true
             end
             if contactUnit then
                 local contactPoint = contactUnit:getPoint()
@@ -301,10 +307,11 @@ function taswc.updateContacts()
                     for i = 1, #contactInfo.markups do
                         trigger.action.removeMark(contactInfo.markups[i])
                     end
-                    contactInfo.point = contactPoint
-                    contactInfo.heading = math.floor(Utils.getDegBearingFromPosition(contactPosition))
-                    contactInfo.speed = (contactVelocity.x^2 + contactVelocity.y^2 + contactVelocity.z^2)^0.5
-
+                    if contactUpdated then
+                        contactInfo.point = contactPoint
+                        contactInfo.heading = math.floor(Utils.getDegBearingFromPosition(contactPosition))
+                        contactInfo.speed = (contactVelocity.x^2 + contactVelocity.y^2 + contactVelocity.z^2)^0.5
+                    end
                     local groupLat, groupLong, groupAlt = coord.LOtoLL(contactInfo.point)
                     local groupMGRS = coord.LLtoMGRS(groupLat, groupLong)
                     local eastingString = tostring(groupMGRS.Easting)
@@ -322,7 +329,7 @@ function taswc.updateContacts()
                     elseif contactInfo.vid ~= 0 and contactInfo.vid ~= c then
                         vidString = "Hostile  "
                     end
-                    local contactMessage = "  Contact " .. taswc.contactIds[c][contactName] .. " | " .. vidString .. " | " .. locationMGRSString .." | BRG: ".. contactInfo.heading .."  \n"
+                    local contactMessage = "  Contact " .. taswc.contactIds[c][contactName] .. " | " .. vidString .. " | " .. locationMGRSString .." | BRG: ".. contactInfo.heading .." | Age:  ".. math.floor(contactInfo.age/60) .."m\n"
                     taswc.messages[c] = taswc.messages[c] .. contactMessage
                     taswc.drawContact(c, contactName, contactInfo.contactType)
                     if contactInfo.vid ~= 0 and contactInfo.vid ~= c then
@@ -643,7 +650,7 @@ function taswc.findNearbyUnits(coalitionId, searchPoint, searchRadius, sonarEnab
                         contactType = "sub"
                     end
                     if not searchingGroup or (searchingGroup and searchingGroup ~= foundItem:getGroup():getName()) then
-                        if (contactType == "sub" and sonarEnabled) or contactType == "surface" then
+                        if (contactType == "sub" and sonarEnabled and distance <= sonarRange) or contactType == "surface" then
                             table.insert(foundUnits,  {unitName = foundItem:getName(), contactType = contactType, friendly = isFriendly, contactPoint = foundPoint, coalitionId = foundItem:getCoalition()})
                         end
                     end
@@ -765,6 +772,9 @@ function taswc.drawContact(coalitionId, contactName, contactType)
                     taswc.drawSurfaceContact(coalitionId, contactInfo)
                 end
             end
+            local numberId = DrawingTools.newMarkId()
+            trigger.action.textToAll(coalitionId, numberId, {x = contactPoint.x + 1.2*contactDotRadius, y = 0, z = contactPoint.z + 1.2*contactDotRadius}, {0,0,0,1}, {0,0,0,0}, 13, true, taswc.contactIds[coalitionId][contactName] .. " | Age: " .. math.floor(contactInfo.age/60))
+            table.insert(contactInfo.markups, numberId)
         end
     end
 end
@@ -882,7 +892,7 @@ function taswc.mainloop()
     taswc.updateContacts()
     taswc.checkProsecutors()
     taswc.checkPatrols()
-    timer.scheduleFunction(taswc.mainloop, nil, timer:getTime() + 10)
+    timer.scheduleFunction(taswc.mainloop, nil, timer:getTime() + loopDelay)
 end
 if FIXEDWINGANTISHIPGROUPS or PROSECUTORS then
     world.addEventHandler(taswcEvents)
