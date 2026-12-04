@@ -226,7 +226,7 @@ function TASWC.addPatrol(coalitionId, patrolGroupName, surfaceRange, sonarEnable
             local patrolPoint = patrolLeadUnit:getPoint()
             if patrolPoint then
                 local patrolSurfaceRange = visualSearchRange
-                if surfaceRange then patrolSurfaceRange = surfaceRange end
+                if surfaceRange then patrolSurfaceRange = surfaceRange*1000 end
                 local patrolSonarEnabled = false
                 if sonarEnabled then
                     patrolSonarEnabled = true
@@ -235,7 +235,7 @@ function TASWC.addPatrol(coalitionId, patrolGroupName, surfaceRange, sonarEnable
                 if sonarRange then
                     patrolSonarRange = sonarRange
                 end
-                taswc.patrolGroups[coalitionId][patrolGroupName] = {groupName = patrolGroupName, point = patrolPoint, sonarEnabled = patrolSonarEnabled, surfaceRange = patrolSurfaceRange, sonarRange = patrolSonarRange}
+                taswc.patrolGroups[coalitionId][patrolGroupName] = {groupName = patrolGroupName, point = patrolPoint, sonarEnabled = patrolSonarEnabled, searchRange = patrolSurfaceRange, sonarRange = patrolSonarRange}
             end
        end
     end
