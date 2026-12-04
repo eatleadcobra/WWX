@@ -3,7 +3,8 @@
 TASWC = {}
 local taswc = {}
 local loopDelay = 10
-local contactFadeTime = 1200 -- twenty minutes
+local contactLostTime = 1200 -- twenty minutes
+local contactFadeTime = 300 -- five minutes
 local visualSearchRange = 5000 --5km to the horizon 
 local defaultSonarRange = 12000
 local costalDefenceAircraftCooldown = 600 -- ten minutes
@@ -289,10 +290,10 @@ function taswc.updateContacts()
             local contactUpdated = false
             local contactUnit = Unit.getByName(contactName)
             contactInfo.age = timer:getTime() - contactInfo.spottedTime
-            if contactInfo.age > contactFadeTime then
+            if contactInfo.age > contactLostTime then
                 contactLost = true
             end
-            if contactInfo.age <= loopDelay*30 then
+            if contactInfo.age <= contactFadeTime then
                 contactUpdated = true
             end
             if contactUnit then
@@ -772,6 +773,11 @@ function taswc.drawContact(coalitionId, contactName, contactType)
                     taswc.drawSurfaceContact(coalitionId, contactInfo)
                 end
             end
+            if contactInfo.age > contactFadeTime then
+                for i = 1, #contactInfo.markups do
+                    trigger.action.setMarkupColorFill(contactInfo.markups[i], {taswc.colors[contactInfo.vid][1],taswc.colors[contactInfo.vid][2],taswc.colors[contactInfo.vid][3],0.5})
+                end
+            end
             local numberId = DrawingTools.newMarkId()
             trigger.action.textToAll(coalitionId, numberId, {x = contactPoint.x + 1.2*contactDotRadius, y = 0, z = contactPoint.z + 1.2*contactDotRadius}, {0,0,0,1}, {0,0,0,0}, 13, true, taswc.contactIds[coalitionId][contactName] .. " | Age: " .. math.floor(contactInfo.age/60))
             table.insert(contactInfo.markups, numberId)
@@ -791,7 +797,6 @@ function taswc.drawSubsurfaceEnemy(coalitionId, contactInfo) -- half diamond
 
     table.insert(contactInfo.markups, dotId)
     table.insert(contactInfo.markups, chevronId)
-
     trigger.action.circleToAll(coalitionId, dotId, contactPoint, contactDotRadius, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
     trigger.action.markupToAll(7, coalitionId, chevronId, leftI, lowerI, rightI, rightO, lowerO, leftO, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
 end
