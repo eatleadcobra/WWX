@@ -248,11 +248,13 @@ function Company.spawn(self, options)
         if self.convoyParam.loading then
             loading = self.convoyParam.loading
         end
-        if loading == nil and (self.initUnits[1] == "HandyWind" or self.initUnits[1] == "SeawiseGiant") then
+        if loading == nil and (self.initUnits[1] == "HandyWind" or self.initUnits[1] == "Seawise_Giant" or self.initUnits[1] == "ELNYA") then
             loading = math.random(60, 140)
         end
         self.convoyParam.loading = loading
-        CpyControl.setShipCargo(self.groupName, loading)
+        if loading ~= nil then
+            CpyControl.setShipCargo(self.groupName, loading)
+        end
         DFS.checkShip(self.convoyParam)
     else
         if CAS and (self.cpyType == nil) then

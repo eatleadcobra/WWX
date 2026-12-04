@@ -92,7 +92,8 @@ NEUTRALSHIPS = {
     [2] = "Ship_Tilde_Supply",
     [3] = "Seawise_Giant",
     [4] = "Dry-cargo ship-2",
-    [5] = "ZWEZDNY",
+    [5] = "ELNYA",
+    [6] = "ZWEZDNY",
 }
 NEUTRALSHIPROUTES = 4
 SUNSET = 65130 -- 18:05:30 local time
