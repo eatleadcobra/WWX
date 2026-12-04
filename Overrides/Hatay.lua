@@ -71,14 +71,19 @@ PROSECUTORS = {
 PATROLS = {
     ["Blue-ASW-Patrol-1"] = {
         coalition = 2,
-        sonarEnabled = true
+        sonarEnabled = true,
+        searchRange = 140, --km
+        sonarRange =  18000,--m
     },
     ["Red-ASW-Patrol-1"] = {
         coalition = 1,
-        sonarEnabled = true
+        sonarEnabled = true,
+        searchRange = 140, --km
+        sonarRange =  18000,--m
     },
     ["Red-MPRA"] = {
         coalition = 1,
+        searchRange = 30,
         sonarEnabled = false
     }
 }
@@ -86,7 +91,10 @@ NEUTRALSHIPS = {
     [1] = "HandyWind",
     [2] = "Ship_Tilde_Supply",
     [3] = "Dry-cargo ship-2",
+    [4] = "Seawise_Giant",
+    [6] = "ZWEZDNY",
 }
+NEUTRALSHIPROUTES = 4
 SUNSET = 65130 -- 18:05:30 local time
 RUNTIME = 43200 -- 12 hours runtime
 -- counts

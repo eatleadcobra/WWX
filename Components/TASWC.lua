@@ -3,7 +3,8 @@
 TASWC = {}
 local taswc = {}
 local contactFadeTime = 1200 -- twenty minutes
-local sonarSearchRadius = 10000
+local visualSearchRange = 5000 --5km to the horizon 
+local defaultSonarRange = 12000
 local costalDefenceAircraftCooldown = 600 -- ten minutes
 
 taswc.contactIdCounters = {
@@ -86,10 +87,13 @@ local taswcEvents = {}
 
 
 function TASWC.addPlayerGroupCommands(playerCoalition, playerGroupName, playerGroupId)
-    if playerCoalition and playerGroupName and playerGroupId then
-        local taswcMenu = missionCommands.addSubMenuForGroup(playerGroupId, "TASWC Vectoring", nil)
-        taswc.playerGroups[playerCoalition][playerGroupId] = {playerGroupName = playerGroupName, playerGroupId = playerGroupId, playerCoalition = playerCoalition, playerTaswcMenu = taswcMenu}
-        taswc.updatePlayerGroupMenus(playerCoalition)
+    if playerCoalition and playerCoalition ~= 0 and playerGroupName and playerGroupId then
+        local playerGroup = Group.getByName(playerGroupName)
+        if playerGroup then
+            local taswcMenu = missionCommands.addSubMenuForGroup(playerGroupId, "TASWC Vectoring", nil)
+            taswc.playerGroups[playerCoalition][playerGroupId] = {playerGroupName = playerGroupName, playerGroupId = playerGroupId, playerCoalition = playerCoalition, playerTaswcMenu = taswcMenu}
+            taswc.updatePlayerGroupMenus(playerCoalition)
+        end
     end
 end
 
@@ -200,7 +204,6 @@ function taswcEvents:onEvent(event)
         end
     end
 end
-world.addEventHandler(taswcEvents)
 
 function TASWC.addProsecutor(coalitionId, prosecutorGroupName, targetTypes, range)
     local prosecutorGroup = Group.getByName(prosecutorGroupName)
@@ -215,14 +218,24 @@ function TASWC.addProsecutor(coalitionId, prosecutorGroupName, targetTypes, rang
     end
 end
 
-function TASWC.addPatrol(coalitionId, patrolGroupName, sonarEnabled)
+function TASWC.addPatrol(coalitionId, patrolGroupName, surfaceRange, sonarEnabled, sonarRange)
     local patrolGroup = Group.getByName(patrolGroupName)
     if patrolGroup then
        local patrolLeadUnit = patrolGroup:getUnit(1)
        if patrolLeadUnit then
             local patrolPoint = patrolLeadUnit:getPoint()
             if patrolPoint then
-                taswc.patrolGroups[coalitionId][patrolGroupName] = {groupName = patrolGroupName, point = patrolPoint, sonarEnabled = sonarEnabled}
+                local patrolSurfaceRange = visualSearchRange
+                if surfaceRange then patrolSurfaceRange = surfaceRange end
+                local patrolSonarEnabled = false
+                if sonarEnabled then
+                    patrolSonarEnabled = true
+                end
+                local patrolSonarRange = defaultSonarRange
+                if sonarRange then
+                    patrolSonarRange = sonarRange
+                end
+                taswc.patrolGroups[coalitionId][patrolGroupName] = {groupName = patrolGroupName, point = patrolPoint, sonarEnabled = patrolSonarEnabled, surfaceRange = patrolSurfaceRange, sonarRange = patrolSonarRange}
             end
        end
     end
@@ -446,10 +459,10 @@ function taswc.checkPatrols()
                     local pPoint = pUnit:getPoint()
                     if pPoint then
                         taswc.patrolGroups[c][pGroupName].point = pPoint
-                        local nearbyUnits = taswc.findNearbyUnits(c, pPoint, 20000, pGroupInfo.sonarEnabled, pGroupName)
+                        local nearbyUnits = taswc.findNearbyUnits(c, pPoint, pGroupInfo.searchRange, pGroupInfo.sonarEnabled, pGroupName, pGroupInfo.sonarRange)
                         for i = 1, #nearbyUnits do
                             TASWC.addContact(c, nearbyUnits[i].unitName, nearbyUnits[i].contactType)
-                            if Utils.PointDistance(pPoint, nearbyUnits[i].contactPoint) < (sonarSearchRadius*2/3) then
+                            if Utils.PointDistance(pPoint, nearbyUnits[i].contactPoint) < (pGroupInfo.searchRange*1/2) or nearbyUnits[i].contactType == "sub" then
                                 TASWC.idContact(c,nearbyUnits[i].groupName, nearbyUnits[i].coalitionId)
                             end
                         end
@@ -607,8 +620,8 @@ function taswc.findNearbyUnit(coalitionId, searchPoint, searchRadius)
     end
 end
 
-function taswc.findNearbyUnits(coalitionId, searchPoint, searchRadius, sonarEnabled, searchingGroup)
-    local findSearchRadius = 2000
+function taswc.findNearbyUnits(coalitionId, searchPoint, searchRadius, sonarEnabled, searchingGroup, sonarRange)
+    local findSearchRadius = 5000
     if searchRadius then findSearchRadius = searchRadius end
     local foundUnits = {}
     local volS = {
@@ -623,7 +636,7 @@ function taswc.findNearbyUnits(coalitionId, searchPoint, searchRadius, sonarEnab
             local foundPoint = foundItem:getPoint()
             if foundPoint ~= nil then
                 local distance = Utils.PointDistance(searchPoint, foundPoint)
-                if distance <= searchRadius then
+                if distance <= searchRadius or distance <= sonarRange then
                     local contactType = "surface"
                     local isFriendly = (foundItem:getCoalition() == coalitionId)
                     if SUBTYPE and (foundItem:getTypeName() == SUBTYPE[1] or foundItem:getTypeName() == SUBTYPE[2]) then
@@ -839,8 +852,10 @@ function taswc.drawSurfaceContact(coalitionId, contactInfo) -- square
 end
 
 function taswc.updateNotice(coalitionId)
-    local noticeMarkId = taswc.markups[coalitionId].notice.markId
-    trigger.action.setMarkupText(noticeMarkId, taswc.messages[coalitionId])
+    if taswc.markups[coalitionId] and taswc.markups[coalitionId].notice then
+        local noticeMarkId = taswc.markups[coalitionId].notice.markId
+        trigger.action.setMarkupText(noticeMarkId, taswc.messages[coalitionId])
+    end
 end
 function taswc.init()
     for c = 1,2 do
@@ -859,7 +874,7 @@ function taswc.init()
     end
     if PATROLS then
         for groupName, params in pairs(PATROLS) do
-            TASWC.addPatrol(params.coalition, groupName, params.sonarEnabled)
+            TASWC.addPatrol(params.coalition, groupName, params.searchRange, params.sonarEnabled, params.sonarRange)
         end
     end
 end
@@ -870,6 +885,7 @@ function taswc.mainloop()
     timer.scheduleFunction(taswc.mainloop, nil, timer:getTime() + 10)
 end
 if FIXEDWINGANTISHIPGROUPS or PROSECUTORS then
+    world.addEventHandler(taswcEvents)
     taswc.init()
     taswc.mainloop()
 end

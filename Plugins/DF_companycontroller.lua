@@ -137,7 +137,7 @@ function CpyControl.newShip(coalitionId, escort)
         newCpy:setWaypoints(cpyctl.getShipPoints(coalitionId), -1, 12)
         newCpy:spawn()
         if TASWC then
-            TASWC.addPatrol(coalitionId, newCpy.groupName, true)
+            TASWC.addPatrol(coalitionId, newCpy.groupName)
         end
         return newCpy.groupName
         end
@@ -702,11 +702,11 @@ function cpyctl.getShipPoints(coalitionId, overrideStartPoint)
     return shipPoints
 end
 function cpyctl.getNeutralShipPoints(routeOverride)
-    local route = ADVANCEDSHIPPING.builtRoutesRandom[math.random(1, #ADVANCEDSHIPPING.builtRoutesRandom)]
-    if routeOverride then route = ADVANCEDSHIPPING.builtRoutesRandom[routeOverride] end
+    local route = math.random(1, NEUTRALSHIPROUTES)
+    if routeOverride then route = routeOverride end
     local shipPoints = {}
-    for i = 1, #route do
-        local nextShipWP = trigger.misc.getZone(route[i])
+    for i = 1, 20 do
+        local nextShipWP = trigger.misc.getZone("n-shiproute-"..route.."-"..i)
         if nextShipWP then
             local shipPoint = nextShipWP.point
             table.insert(shipPoints, shipPoint)

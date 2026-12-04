@@ -705,7 +705,8 @@ function dfcEvents:onEvent(event)
     if (event.id == world.event.S_EVENT_BIRTH) then
         if event.initiator and event.initiator.getGroup then
             local group = event.initiator:getGroup()
-            if group then
+            local playerName = event.initiator:getPlayerName()
+            if playerName and group then
                 dfc.addRadioCommandsForGroup(event.initiator:getGroup():getName(), event.initiator:getDesc().category == 0 )
                 if DFS.heloCapacities[event.initiator:getTypeName()] then
                     local dropMenu, troopsMenu = dfc.addRadioCommandsForCargoGroup(event.initiator:getGroup():getName())
@@ -1776,11 +1777,19 @@ function dfc.checkPirate(param)
         timer.scheduleFunction(dfc.checkPirate, param, timer.getTime() + 60)
     end
 end
+local nshipCounter = 1
 function dfc.shippingLoop()
     for c = 1,2 do
         if COALITIONSHIPPINGMETHODS == nil or (COALITIONSHIPPINGMETHODS and COALITIONSHIPPINGMETHODS[c].shipping) then
-            if timer:getTime() - DFS.status[c].lastShipTime > (DFS.status[c].industrialModifier * DFS.status.shipConvoyInterval) or DFS.status[c].lastShipTime == 0 then
+            if timer:getTime() - DFS.status[c].lastShipTime > (DFS.status.shipConvoyInterval) or DFS.status[c].lastShipTime == 0 then
                 CpyControl.newShip(c, nil)
+                if NEUTRALSHIPS and NEUTRALSHIPROUTES then
+                    CpyControl.newNeutralShip(nshipCounter)
+                    nshipCounter = nshipCounter + 1
+                    if nshipCounter > NEUTRALSHIPROUTES then
+                        nshipCounter = 1
+                    end
+                end
                 DFS.status[c].lastShipTime = timer:getTime()
                 if DFS.status[c].lastShipTime == 0 then DFS.status[c].lastShipTime = 1 end
             end
@@ -2125,7 +2134,7 @@ function dfc.respawnRespawnGroup(param)
             TASWC.addProsecutor(PROSECUTORS[newGroupName].coalition, newGroupName, PROSECUTORS[newGroupName].engagementTypes)
         end
         if PATROLS and PATROLS[newGroupName] then
-            TASWC.addPatrol(PATROLS[newGroupName].coalition, newGroupName, PATROLS[newGroupName].sonarEnabled)
+            TASWC.addPatrol(PATROLS[newGroupName].coalition, newGroupName, PATROLS[newGroupName].searchRange, PATROLS[newGroupName].sonarEnabled, PATROLS[newGroupName].sonarRange)
         end
     end
     if newGroupName then
