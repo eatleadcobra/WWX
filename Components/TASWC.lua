@@ -318,6 +318,7 @@ function taswc.updateContacts()
                 end
             end
         end
+        taswc.updatePlayerGroupMenus(c)
         taswc.updateNotice(c)
     end
 end
@@ -360,7 +361,6 @@ function taswc.updateContactLoop(param)
         end
         if contactLost then
             trigger.action.outTextForCoalition(param.coalitionId, "Contact " .. taswc.contactIds[param.coalitionId][param.contactName] .. " lost.", 15, false)
-            taswc.updatePlayerGroupMenus()
             for i = 1, #contact.markups do
                 trigger.action.removeMark(contact.markups[i])
             end
