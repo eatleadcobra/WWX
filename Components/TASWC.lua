@@ -76,9 +76,9 @@ taswc.frequences = {
 }
 
 taswc.colors = {
-    [0] = {.5,.5,.5,1},
-    [1] = {1,0,0,1},
-    [2] = {0,0,1,1},
+    [0] = {.5,.5,.5,0.4},
+    [1] = {1,0,0,0.4},
+    [2] = {0,0,1,0.4},
 }
 
 taswc.playerCancelRequests = {
@@ -270,7 +270,7 @@ function TASWC.addContact(coalitionId, contactName, contactType)
     if taswc.contacts[coalitionId][contactName] then
         taswc.contacts[coalitionId][contactName].spottedTime = timer.getTime()
     else
-        taswc.contacts[coalitionId][contactName] = {contactName = contactName, markups = {[1] = 0, [2] = 0,[3] = 0}, point = nil, heading = 0, speed = 0, vid = 0, contactType = contactType, engaged = false, engagedBy = "", spottedTime = timer:getTime()}
+        taswc.contacts[coalitionId][contactName] = {contactName = contactName, markups = {}, point = nil, heading = 0, speed = 0, vid = 0, contactType = contactType, engaged = false, engagedBy = "", spottedTime = timer:getTime()}
         taswc.updatePlayerGroupMenus(coalitionId)
     end
 end
@@ -305,9 +305,6 @@ function taswc.updateContacts()
                     TASWC.idContact(c, contactName, contactTrueCoalition)
                 end
                 if contactPoint and contactPosition then
-                    for i = 1, #contactInfo.markups do
-                        trigger.action.removeMark(contactInfo.markups[i])
-                    end
                     if contactUpdated then
                         contactInfo.point = contactPoint
                         contactInfo.heading = math.floor(Utils.getDegBearingFromPosition(contactPosition))
@@ -332,7 +329,7 @@ function taswc.updateContacts()
                     end
                     local contactMessage = "  Contact " .. taswc.contactIds[c][contactName] .. " | " .. vidString .. " | " .. locationMGRSString .." | BRG: ".. contactInfo.heading .." | Age:  ".. math.floor(contactInfo.age/60) .."m\n"
                     taswc.messages[c] = taswc.messages[c] .. contactMessage
-                    --taswc.drawContact(c, contactName, contactInfo.contactType)
+                    taswc.drawContact(c, contactName, contactInfo.contactType)
                     if contactInfo.vid ~= 0 and contactInfo.vid ~= c then
                         if contactInfo.contactType == "surface" or contactInfo.point.y > -0.5 then
                             if not contactInfo.engaged then
@@ -759,28 +756,25 @@ function taswc.drawContact(coalitionId, contactName, contactType)
     local contactInfo = taswc.contacts[coalitionId][contactName]
     if contactInfo then
         local contactPoint = contactInfo.point
-        if contactPoint then
-            if contactInfo.vid ~= 0 and contactInfo.vid ~= coalitionId  then
-                if contactType == "sub" then
-                    taswc.drawSubsurfaceEnemy(coalitionId, contactInfo)
-                else
-                    taswc.drawSurfaceEnemy(coalitionId, contactInfo)
+        if contactPoint and coalitionId == 2 then
+            trigger.action.outText(Utils.dump(contactInfo.markups), 5, false)
+            if contactInfo.markups and #contactInfo.markups > 0 and contactInfo.markups[1] ~= 0 then
+                trigger.action.outText("Updating existing marks", 5, false)
+                trigger.action.setMarkupPositionStart(contactInfo.markups[1], contactPoint)
+                trigger.action.setMarkupPositionStart(contactInfo.markups[2], {x = contactPoint.x + 1.2*contactDotRadius, y = 0, z = contactPoint.z + 1.2*contactDotRadius})
+            else
+                trigger.action.outText("new marks", 5, false)
+                local dotId = DrawingTools.newMarkId()
+                trigger.action.circleToAll(coalitionId, dotId, contactPoint, contactBaseleglength, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
+                local numberId = DrawingTools.newMarkId()
+                local submergedString = ""
+                if contactInfo.contactType == "sub" then
+                    submergedString = " submerged contact"
                 end
-            elseif contactInfo.vid == 0 or contactInfo.vid == coalitionId then
-                if contactType == "sub" then
-                    taswc.drawSubsurfaceContact(coalitionId, contactInfo)
-                else
-                    taswc.drawSurfaceContact(coalitionId, contactInfo)
-                end
+                trigger.action.textToAll(coalitionId, numberId, {x = contactPoint.x + 1.2*contactDotRadius, y = 0, z = contactPoint.z + 1.2*contactDotRadius}, {0,0,0,1}, {0,0,0,0}, 13, true, taswc.contactIds[coalitionId][contactName] .. " | Age: " .. math.floor(contactInfo.age/60) .. submergedString)
+                table.insert(contactInfo.markups, dotId)
+                table.insert(contactInfo.markups, numberId)
             end
-            if contactInfo.age > contactFadeTime then
-                for i = 1, #contactInfo.markups do
-                    trigger.action.setMarkupColorFill(contactInfo.markups[i], {taswc.colors[contactInfo.vid][1],taswc.colors[contactInfo.vid][2],taswc.colors[contactInfo.vid][3],0.5})
-                end
-            end
-            local numberId = DrawingTools.newMarkId()
-            trigger.action.textToAll(coalitionId, numberId, {x = contactPoint.x + 1.2*contactDotRadius, y = 0, z = contactPoint.z + 1.2*contactDotRadius}, {0,0,0,1}, {0,0,0,0}, 13, true, taswc.contactIds[coalitionId][contactName] .. " | Age: " .. math.floor(contactInfo.age/60))
-            table.insert(contactInfo.markups, numberId)
         end
     end
 end
@@ -839,7 +833,7 @@ function taswc.drawSurfaceEnemy(coalitionId, contactInfo) -- diamond
     table.insert(contactInfo.markups, diamondId)
 
     trigger.action.circleToAll(coalitionId, dotId, contactPoint, contactDotRadius, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
-    trigger.action.markupToAll(7, coalitionId, diamondId, upperO1, rightO, lowerO, leftO, upperO2, upperI2, leftI, lowerI, rightI, upperI1, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
+    --trigger.action.markupToAll(7, coalitionId, diamondId, upperO1, rightO, lowerO, leftO, upperO2, upperI2, leftI, lowerI, rightI, upperI1, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
 
 end
 function taswc.drawSurfaceContact(coalitionId, contactInfo) -- square
@@ -862,8 +856,8 @@ function taswc.drawSurfaceContact(coalitionId, contactInfo) -- square
     table.insert(contactInfo.markups, dotId)
     table.insert(contactInfo.markups, squareId)
 
-    trigger.action.circleToAll(coalitionId, dotId, contactPoint, contactDotRadius, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
-    trigger.action.markupToAll(7, coalitionId, squareId, centerO1, topRO, bottomRO, bottomLO, topLO, centerO2, centerI2, topLI, bottomLI, bottomRI, topRI, centerI1, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
+    trigger.action.circleToAll(coalitionId, dotId, contactPoint, contactDotRadius, taswc.colors[contactInfo.vid], taswc.colors[contactInfo.vid], 1, true, nil)
+    --trigger.action.markupToAll(7, coalitionId, squareId, centerO1, topRO, bottomRO, bottomLO, topLO, centerO2, centerI2, topLI, bottomLI, bottomRI, topRI, centerI1, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
 end
 
 function taswc.updateNotice(coalitionId)
