@@ -486,7 +486,7 @@ function cpyctl.cpyStatusLoop()
                 end
                 if cpy.isShip then
                     if #cpy.waypoints > 2 then
-                        if Utils.PointDistance(currentPoint, cpy.waypoints[2]) < 200 then
+                        if Utils.PointDistance(currentPoint, cpy.waypoints[2]) < 500 then
                             local newWaypoints = {[1] = currentPoint}
                             for j = 3, #cpy.waypoints do
                                 table.insert(newWaypoints, cpy.waypoints[j])
