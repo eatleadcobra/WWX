@@ -136,9 +136,6 @@ function CpyControl.newShip(coalitionId, escort)
     if newCpy then
         newCpy:setWaypoints(cpyctl.getShipPoints(coalitionId), -1, 12)
         newCpy:spawn()
-        if TASWC then
-            TASWC.addPatrol(coalitionId, newCpy.groupName)
-        end
         return newCpy.groupName
         end
 end
