@@ -757,18 +757,15 @@ function taswc.drawContact(coalitionId, contactName, contactType)
     if contactInfo then
         local contactPoint = contactInfo.point
         if contactPoint and coalitionId == 2 then
-            trigger.action.outText(Utils.dump(contactInfo.markups), 5, false)
             if contactInfo.markups and #contactInfo.markups > 0 and contactInfo.markups[1] ~= 0 then
-                trigger.action.outText("Updating existing marks", 5, false)
                 trigger.action.setMarkupPositionStart(contactInfo.markups[1], contactPoint)
                 trigger.action.setMarkupPositionStart(contactInfo.markups[2], {x = contactPoint.x + 1.2*contactDotRadius, y = 0, z = contactPoint.z + 1.2*contactDotRadius})
             else
-                trigger.action.outText("new marks", 5, false)
                 local dotId = DrawingTools.newMarkId()
                 trigger.action.circleToAll(coalitionId, dotId, contactPoint, contactBaseleglength, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
                 local numberId = DrawingTools.newMarkId()
                 local submergedString = ""
-                if contactInfo.contactType == "sub" then
+                if contactType == "sub" then
                     submergedString = " submerged contact"
                 end
                 trigger.action.textToAll(coalitionId, numberId, {x = contactPoint.x + 1.2*contactDotRadius, y = 0, z = contactPoint.z + 1.2*contactDotRadius}, {0,0,0,1}, {0,0,0,0}, 13, true, taswc.contactIds[coalitionId][contactName] .. " | Age: " .. math.floor(contactInfo.age/60) .. submergedString)
