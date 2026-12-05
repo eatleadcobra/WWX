@@ -23,10 +23,10 @@ SHIPPING = true
 CAPTURE = false
 COMPANIESIGNOREROADS = true
 VIGGENDTCENFORCEMENT = false
-FIXEDWINGANTISHIPGROUPS = {
-    [1] = "Red-Antiship",
-    [2] = "Blue-Antiship",
-}
+-- FIXEDWINGANTISHIPGROUPS = {
+--     [1] = "Red-Antiship",
+--     [2] = "Blue-Antiship",
+-- }
 FIXEDWINGANTISHIPGROUPTARGETDELAY = {
     [1] = 200,
     [2] = 15
@@ -56,18 +56,18 @@ RESPAWNGROUPS = {
     ["Blue-ASW-Patrol-1"] = 900, -- 15 min
     ["Red-ASW-Patrol-1"] = 900, -- 15 min
 }
-PROSECUTORS = {
-    ["Blue-Silkworm-1"] = {
-        coalition = 2,
-        engagementTypes = {["surface"] = true},
-        range = 100, --km
-    },
-    ["Blue-MissileBoats"] = {
-        coalition = 2,
-        engagementTypes = {["surface"] = true},
-        range = 200, --km
-    }
-}
+-- PROSECUTORS = {
+--     ["Blue-Silkworm-1"] = {
+--         coalition = 2,
+--         engagementTypes = {["surface"] = true},
+--         range = 100, --km
+--     },
+--     ["Blue-MissileBoats"] = {
+--         coalition = 2,
+--         engagementTypes = {["surface"] = true},
+--         range = 200, --km
+--     }
+-- }
 PATROLS = {
     ["Blue-ASW-Patrol-1"] = {
         coalition = 2,
