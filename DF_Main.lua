@@ -1783,7 +1783,7 @@ function dfc.shippingLoop()
         if COALITIONSHIPPINGMETHODS == nil or (COALITIONSHIPPINGMETHODS and COALITIONSHIPPINGMETHODS[c].shipping) then
             if timer:getTime() - DFS.status[c].lastShipTime > (DFS.status.shipConvoyInterval) or DFS.status[c].lastShipTime == 0 then
                 CpyControl.newShip(c, nil)
-                if NEUTRALSHIPS and NEUTRALSHIPROUTES then
+                if NEUTRALSHIPS and NEUTRALSHIPROUTES and timer:getTime() - DFS.status[c].lastShipTime > 2*(DFS.status.shipConvoyInterval) then
                     CpyControl.newNeutralShip(nshipCounter)
                     nshipCounter = nshipCounter + 1
                     if nshipCounter > NEUTRALSHIPROUTES then
