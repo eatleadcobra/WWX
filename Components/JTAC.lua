@@ -1685,6 +1685,8 @@ function jtac.handleBDA(jtacName)
                     jtac.dequeueNext(jtacName)
                 else
                     session.currentTarget = priorityList[1]
+                    session.briefData = nil
+                    jtac.build9Line(jtacName, session.currentTarget) -- Need this to rebuild the jtac breif data
                     local target = Unit.getByName(session.currentTarget)
                     local jtacUnit = Unit.getByName(jtacName)
                     if target and jtacUnit then
