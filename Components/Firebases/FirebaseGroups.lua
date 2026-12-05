@@ -476,36 +476,7 @@ if NO_HELIPAD then
     staticTemplates["helipad"]["shape_name"] = "Invisible FARP"
     staticTemplates["helipad"]["type"] = "Invisible FARP"
 end
-function FirebaseGroups.spawnPirateBoat(point, boatCoalition)
-    local newGroupId = fbg.newGroupId()
-    local countryId = country.id.CJTF_BLUE
-    if boatCoalition == 1 then countryId = country.id.CJTF_RED end
-    local type = 3
-    local groupTable = fbg.copyTemplate(groupTemplate)
-    groupTable["name"] = country.name[countryId] .. newGroupId
-    groupTable["y"] = point.z
-    groupTable["x"] = point.x
-    groupTable["groupId"] = newGroupId
-    groupTable["route"] = fbg.copyTemplate(routes["pirate"][boatCoalition]["route"])
-    groupTable["route"]["points"][1].x = point.x
-    groupTable["route"]["points"][1].y = point.z
-    local piratewp1 = trigger.misc.getZone(boatCoalition.."-pwp-1")
-    local piratewp2 = trigger.misc.getZone(boatCoalition.."-pwp-2")
-    groupTable["route"]["points"][2].x = piratewp1.point.x
-    groupTable["route"]["points"][2].y = piratewp1.point.z
-    groupTable["route"]["points"][3].x = piratewp2.point.x
-    groupTable["route"]["points"][3].y = piratewp2.point.z
-    local unitsTable = {}
-    local addUnitTable = fbg.copyTemplate(unitTemplates[boatCoalition]["pirate"])
-    addUnitTable["x"] = point.x
-    addUnitTable["y"] = point.z
-    addUnitTable["name"] = addUnitTable["name"] .. newGroupId .. 1
-    unitsTable[#unitsTable+1] = addUnitTable
-    addUnitTable = {}
-    groupTable["units"] = unitsTable
-    local groupName = coalition.addGroup(countryId, type, groupTable):getName()
-    return groupName
-end
+
 function FirebaseGroups.spawnCustomGroup(basePoint, groups, unitCoalition, heading)
     local newGroupId = fbg.newGroupId()
     local countryId = country.id.CJTF_BLUE

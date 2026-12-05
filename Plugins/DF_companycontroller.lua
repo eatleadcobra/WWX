@@ -32,6 +32,7 @@ end
 
 Companies = {}
 CompanyIDs = {
+    [0] = {},
     [1] = {},
     [2] = {}
 }
@@ -68,6 +69,7 @@ function cpyctl.saveCompanies()
             convoyParam = v.convoyParam,
             groupType = v.groupType,
             insertPoint = v.insertPoint,
+            neutral = v.neutral
         }
         companiesData[v.id] = cpyData
     end
@@ -80,9 +82,6 @@ function cpyctl.getCompanies()
         local cpyData = dofile(companyState)
         for k,v in pairs(cpyData) do
             local newCpy = Company.newFromTable(v)
-            if newCpy.isShip then
-                newCpy:setWaypoints((cpyctl.getShipPoints(newCpy.coalitionId, newCpy.point)), -1, 12)
-            end
             Companies[newCpy.id] = newCpy
             table.insert(CompanyIDs[newCpy.coalitionId], newCpy.id)
         end
@@ -134,7 +133,16 @@ end
 function CpyControl.newShip(coalitionId, escort)
     local convoyParam = {convoyName = "", escortName = nil, coalitionId = coalitionId}
     local newCpy = Company.new(coalitionId, true, {8}, false, false, true, convoyParam, true)
-    newCpy:setWaypoints(cpyctl.getShipPoints(coalitionId), -1, 12)
+    if newCpy then
+        newCpy:setWaypoints(cpyctl.getShipPoints(coalitionId), -1, 12)
+        newCpy:spawn()
+        return newCpy.groupName
+        end
+end
+function CpyControl.newNeutralShip(routeOverride)
+    local convoyParam = {convoyName = "", escortName = nil, coalitionId = 0}
+    local newCpy = Company.newCustomPlt(0, true, {[1] = NEUTRALSHIPS[math.random(1,#NEUTRALSHIPS)]}, false, false, true, convoyParam, true)
+    newCpy:setWaypoints(cpyctl.getNeutralShipPoints(routeOverride), -1, 12)
     newCpy:spawn()
     return newCpy.groupName
 end
@@ -173,6 +181,9 @@ function CpyControl.getFrontlineCpy(coalitionId)
         end
     end
     return returnCpy
+end
+function CpyControl.getCompanyByGroupName(groupName)
+    return cpyctl.getCompanyByGroupName(groupName)
 end
 function cpyctl.updateMission(coalitionId, companyId, newPoints)
     local cpy = Companies[CompanyIDs[coalitionId][companyId]]
@@ -382,6 +393,12 @@ function cpyctl.cpyStatusLoop()
                 --cpy:updateMarks()
                 local destinationPoint = cpy.waypoints[#cpy.waypoints]
                 local currentPoint = cpy.point
+                if currentPoint.y < -1000 then
+                    env.info("Company " .. cpy.id .. " is more than 1000 meters below the map", false)
+                    cpy:despawn()
+                    table.remove(CompanyIDs[c], i)
+                    break
+                end
                 if CONTROLLABLE_COMPANIES and (Utils.PointDistance(currentPoint, destinationPoint) < controllableDistance) and not cpy.playerControllable then
                     if cpy.cpyType then
                         if cpy.cpyType == "JTAC" then
@@ -476,6 +493,9 @@ function cpyctl.cpyStatusLoop()
                             end
                             cpy:setWaypoints(newWaypoints)
                         end
+                    end
+                    if cpy.arrived and cpy.coaltionId == 0 then
+                        cpy:despawn()
                     end
                 end
                 local cpyGroup = Group.getByName(cpy.groupName)
@@ -679,13 +699,26 @@ function cpyctl.getShipPoints(coalitionId, overrideStartPoint)
         local nextShipWP = trigger.misc.getZone(coalitionId.."-shiproute-"..i)
         if nextShipWP then
             local shipPoint = nextShipWP.point
-            table.insert(shipPoints, shipPoint)
+            table.insert(shipPoints, {x = shipPoint.x, y = 0, z = shipPoint.z})
+        end
+    end
+    return shipPoints
+end
+function cpyctl.getNeutralShipPoints(routeOverride)
+    local route = math.random(1, NEUTRALSHIPROUTES)
+    if routeOverride then route = routeOverride end
+    local shipPoints = {}
+    for i = 1, 20 do
+        local nextShipWP = trigger.misc.getZone("n-shiproute-"..route.."-"..i)
+        if nextShipWP then
+            local shipPoint = nextShipWP.point
+            table.insert(shipPoints, {x = shipPoint.x, y = 0, z = shipPoint.z})
         end
     end
     return shipPoints
 end
 function cpyctl.startup()
-   cpyctl.getCompanies()
+    cpyctl.getCompanies()
     cpyctl.spawnCompanies()
     cpyctl.saveLoop()
     cpyctl.cpyStatusLoop()
