@@ -332,7 +332,7 @@ function taswc.updateContacts()
                     end
                     local contactMessage = "  Contact " .. taswc.contactIds[c][contactName] .. " | " .. vidString .. " | " .. locationMGRSString .." | BRG: ".. contactInfo.heading .." | Age:  ".. math.floor(contactInfo.age/60) .."m\n"
                     taswc.messages[c] = taswc.messages[c] .. contactMessage
-                    taswc.drawContact(c, contactName, contactInfo.contactType)
+                    --taswc.drawContact(c, contactName, contactInfo.contactType)
                     if contactInfo.vid ~= 0 and contactInfo.vid ~= c then
                         if contactInfo.contactType == "surface" or contactInfo.point.y > -0.5 then
                             if not contactInfo.engaged then
