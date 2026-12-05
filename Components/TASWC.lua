@@ -104,10 +104,12 @@ function taswc.updatePlayerGroupMenus(coalitionId)
         missionCommands.removeItemForGroup(playerGroupId, playerInfo.playerTaswcMenu)
         local taswcMenu = missionCommands.addSubMenuForGroup(playerGroupId, "TASWC Vectoring", nil)
         --missionCommands.addCommandForGroup(playerGroupId, "Test TASWC Vector", taswcMenu, TASWC.guidanceLoop, {coalitionId = playerInfo.playerCoalition, playerName = playerInfo.playerGroupName, groupId = playerGroupId, contactName = contactName})
+        local contactsAdded = 0
         for contactName, contactInfo in pairs(taswc.contacts[coalitionId]) do
             local contactId = taswc.contactIds[coalitionId][contactName]
-            if contactId then
+            if contactId and contactsAdded < 11 then
                 missionCommands.addCommandForGroup(playerGroupId, "Vector to contact " .. contactId, taswcMenu, TASWC.guidanceLoop, {coalitionId = playerInfo.playerCoalition, playerName = playerInfo.playerGroupName, groupId = playerGroupId, contactName = contactName})
+                contactsAdded = contactsAdded + 1
             end
         end
         missionCommands.addCommandForGroup(playerGroupId, "Cancel TASWC Guidance", taswcMenu, taswc.playerCancelSet, playerInfo.playerGroupName)
