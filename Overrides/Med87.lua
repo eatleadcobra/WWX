@@ -290,14 +290,117 @@ RESPAWNGROUPS = {
 	["Blue-AirfieldDefence-AAA-2"] = 1800, --0.5hr
 	["Blue-AirfieldDefence-AAA-3"] = 1800, --0.5hr
 	["Blue-AirfieldDefence-AAA-4"] = 1800, --0.5hr
-	["Blue-AAA-2"] = 1800, --0.5hr
-	["Blue-AAA-3"] = 1800, --0.5hr
+	["BLUE-AAA-2"] = 1800, --0.5hr
+	["BLUE-AAA-3"] = 1800, --0.5hr
+--TASWC
+	["Red-ASW-Patrol-Air"] = 1800, --0.5hr
+	["Blue-ASW-Patrol-Air"] = 1800, --0.5hr
+--Red Ships
+	["RedCarrier-1"] = 1800, --0.5hr
+	["RedCarrier-2"] = 1800, --0.5hr
+	["RedSupplyShip-1"] = 1800, --0.5hr
+	["RedSurfaceGroup"] = 1800, --0.5hr
+	["RedHarbourGroup"] = 1800, --0.5hr
+--Blue Ships
+	["BlueASWGroup"] = 1800, --0.5hr
 }
 -- //Trigger Codes//
 -- 1st num = side
 -- 2nd num = type: 1 = SR, 2 = MR, 3 = LR, 4 = AAA, 5 = SHORAD
 -- 3rd num = site num
 -- 4th num = flag num (0 = Eval Plane, 2 = Eval Miss)
+-- //TASWC//
+FIXEDWINGANTISHIPGROUPS = {
+    [1] = "Red-Antiship",
+    [2] = "Blue-Antiship",
+}
+FIXEDWINGANTISHIPGROUPTARGETDELAY = {
+    [1] = 120,
+    [2] = 120
+}
+PROSECUTORS = {
+	--Red
+	--Blue
+    ["Blue-ASHM-1"] = {
+        coalition = 2,
+        engagementTypes = {["surface"] = true},
+        range = 100, --km
+    },
+	["Blue-ASHM-2"] = {
+        coalition = 2,
+        engagementTypes = {["surface"] = true},
+        range = 100, --km
+    },
+	["Blue-ASHM-3"] = {
+        coalition = 2,
+        engagementTypes = {["surface"] = true},
+        range = 100, --km
+    },
+	["Blue-ASHM-4"] = {
+        coalition = 2,
+        engagementTypes = {["surface"] = true},
+        range = 100, --km
+    },
+}
+PATROLS = {
+	--Red
+    ["Red-ASW-Patrol-Air"] = {
+        coalition = 1,
+        sonarEnabled = false,
+        searchRange = 150, --km
+        sonarRange =  0,--m
+    },
+	["RedSurfaceGroup"] = {
+        coalition = 1,
+        sonarEnabled = true,
+        searchRange = 140, --km
+        sonarRange =  18000,--m
+    },
+	["RedSupplyShip-1"] = {
+        coalition = 1,
+        sonarEnabled = true,
+        searchRange = 140, --km
+        sonarRange =  18000,--m
+    },
+	["RedCarrier-1"] = {
+        coalition = 1,
+        sonarEnabled = true,
+        searchRange = 140, --km
+        sonarRange =  18000,--m
+    },
+	["RedCarrier-2"] = {
+        coalition = 1,
+        sonarEnabled = true,
+        searchRange = 140, --km
+        sonarRange =  18000,--m
+    },
+	["RedHarbourGroup"] = {
+        coalition = 1,
+        sonarEnabled = true,
+        searchRange = 140, --km
+        sonarRange =  18000,--m
+    },
+	--Blue
+	["Blue-ASW-Patrol-Air"] = {
+        coalition = 2,
+        sonarEnabled = false,
+        searchRange = 150, --km
+        sonarRange =  0,--m
+    },
+	["BlueASWGroup"] = {
+        coalition = 2,
+        sonarEnabled = true,
+        searchRange = 140, --km
+        sonarRange =  18000,--m
+    },
+}
+NEUTRALSHIPS = {
+    [1] = "HandyWind",
+    [2] = "Dry-cargo ship-2",
+    [3] = "ELNYA",
+    [4] = "ZWEZDNY",
+}
+NEUTRALSHIPROUTES = 9
 -- //Misc//
 PROTECT_HELICOPTERS = false
 PAIDTHEPRICE = false
@@ -336,13 +439,13 @@ Platoons = {
             [7] = "Soldier RPG"
         },
         ["FuelConvoy"] = {
-            [1] = "CastleClass_01"
+            [1] = "HarborTug"
         },
         ["AmmoConvoy"] = {
-            [1] = "CastleClass_01"
+            [1] = "HarborTug"
         },
         ["EquipmentConvoy"] = {
-            [1] = "CastleClass_01"
+            [1] = "HarborTug"
         },
         ["EmbeddedAD"] = {
             [1] = "tt_DSHK",
