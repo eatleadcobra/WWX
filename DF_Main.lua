@@ -2138,12 +2138,6 @@ function dfc.respawnRespawnGroup(param)
             TASWC.addPatrol(PATROLS[newGroupName].coalition, newGroupName, PATROLS[newGroupName].searchRange, PATROLS[newGroupName].sonarEnabled, PATROLS[newGroupName].sonarRange)
         end
     end
-    if newGroupName then
-        RESPAWNGROUPS[newGroupName] = param.respawnTime
-        respawnGroupMapping[newGroupName] = templateGroup
-        respawnGroupMapping[param.groupName] = nil
-        env.info("Respawn group " .. newGroupName .. " added, respawn time is " .. param.respawnTime, false)
-    end
 end
 function dfc.checkNoFlyZones()
     dfc.checkNoFlyZone(1)
