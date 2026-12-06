@@ -55,6 +55,8 @@ RESPAWNGROUPS = {
     ["Red-RD-SA2"] = 7200, -- 2 hours
     ["Blue-ASW-Patrol-1"] = 900, -- 15 min
     ["Red-ASW-Patrol-1"] = 900, -- 15 min
+    ["Blue-Pirate-Carrier"] = 1800, --30 min
+    ["Red-Pirate-Carrier"] = 1800, --30 min
 }
 PROSECUTORS = {
     ["Blue-Silkworm-1"] = {
@@ -85,7 +87,19 @@ PATROLS = {
         coalition = 1,
         searchRange = 30,
         sonarEnabled = false
-    }
+    },
+    ["Blue-Pirate-Carrier"] = {
+        coalition = 2,
+        sonarEnabled = false,
+        searchRange = 40, --km
+        sonarRange =  0,--m
+    },
+    ["Red-Pirate-Carrier"] = {
+        coalition = 1,
+        sonarEnabled = false,
+        searchRange = 40, --km
+        sonarRange =  0,--m
+    },
 }
 NEUTRALSHIPS = {
     [1] = "HandyWind",
