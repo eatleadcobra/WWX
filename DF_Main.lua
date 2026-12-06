@@ -127,11 +127,12 @@ DFS.heloCapacities = {
     },
     ["SA342L"] = {
         types = {
+            ["Special Forces"] = 6,
             ["Recon Troops"] = 7,
             ["JTAC"] = 8,
         },
-        volume = 3,
-        seats = 3
+        volume = 6,
+        seats = 6
     },
     ["OH58D"] = {
         types = {
@@ -705,7 +706,8 @@ function dfcEvents:onEvent(event)
     if (event.id == world.event.S_EVENT_BIRTH) then
         if event.initiator and event.initiator.getGroup then
             local group = event.initiator:getGroup()
-            if group then
+            local playerName = event.initiator:getPlayerName()
+            if playerName and group then
                 dfc.addRadioCommandsForGroup(event.initiator:getGroup():getName(), event.initiator:getDesc().category == 0 )
                 if DFS.heloCapacities[event.initiator:getTypeName()] then
                     local dropMenu, troopsMenu = dfc.addRadioCommandsForCargoGroup(event.initiator:getGroup():getName())
@@ -713,6 +715,9 @@ function dfcEvents:onEvent(event)
                 end
                 if SUBS and DFS.madAircraft[event.initiator:getTypeName()] then
                     dfc.addRadioCommandsForMADGroup(event.initiator:getGroup():getName())
+                end
+                if TASWC then
+                    TASWC.addPlayerGroupCommands(event.initiator:getGroup():getCoalition(), event.initiator:getGroup():getName(), event.initiator:getGroup():getID())
                 end
                 if REAPER and DFS.reapers[event.initiator:getTypeName()] then
                     Reaper.addRadioCommandsForReaperGroup(event.initiator:getGroup():getName())
@@ -1268,7 +1273,18 @@ function dfc.decreaseFrontSupply(param)
 end
 function dfc.increaseRearSupply(param)
     --params coalitionId, amount
-    local headRoom = DFS.status.maxSuppliesRear[param.type] - DFS.status[param.coalitionId].supply.rear[param.type]
+    -- I can't believe I'm nil checking this it makes no sense
+    local maxSupplyofType = DFS.status.maxSuppliesRear[param.type]
+    local currentSupplyofType = DFS.status[param.coalitionId].supply.rear[param.type]
+    if not maxSupplyofType then
+        env.info("Missing maxSuppliesRear for type " .. param.type, false)
+        return
+    end
+    if not currentSupplyofType then
+        env.info("Missing rear supply for type " .. param.type, false)
+        return
+    end
+    local headRoom = maxSupplyofType - currentSupplyofType
     local surplus = 0
     if param.amount > headRoom then
         surplus = param.amount - headRoom
@@ -1762,11 +1778,19 @@ function dfc.checkPirate(param)
         timer.scheduleFunction(dfc.checkPirate, param, timer.getTime() + 60)
     end
 end
+local nshipCounter = 1
 function dfc.shippingLoop()
     for c = 1,2 do
         if COALITIONSHIPPINGMETHODS == nil or (COALITIONSHIPPINGMETHODS and COALITIONSHIPPINGMETHODS[c].shipping) then
-            if timer:getTime() - DFS.status[c].lastShipTime > (DFS.status[c].industrialModifier * DFS.status.shipConvoyInterval) or DFS.status[c].lastShipTime == 0 then
+            if timer:getTime() - DFS.status[c].lastShipTime > (DFS.status.shipConvoyInterval) or DFS.status[c].lastShipTime == 0 then
                 CpyControl.newShip(c, nil)
+                if NEUTRALSHIPS and NEUTRALSHIPROUTES then
+                    CpyControl.newNeutralShip(nshipCounter)
+                    nshipCounter = nshipCounter + 1
+                    if nshipCounter > NEUTRALSHIPROUTES then
+                        nshipCounter = 1
+                    end
+                end
                 DFS.status[c].lastShipTime = timer:getTime()
                 if DFS.status[c].lastShipTime == 0 then DFS.status[c].lastShipTime = 1 end
             end
@@ -2094,7 +2118,7 @@ function dfc.respawnRespawnGroup(param)
     local newGroupName = nil
     if PERSISTENTDEATH then
         if not SBLOCKER.blockedGroups[param.groupName] then
-            newGroupName = mist.cloneGroup(templateGroup, true).name
+            newGroupName = mist.respawnGroup(templateGroup, true).name
             if PERSISTENTDEATH[param.groupName] then
                 if not SBLOCKER.originalGroups[param.groupName] then -- do not remove the original group name (needed for restart)
                     PERSISTENTDEATH[param.groupName] = nil
@@ -2106,7 +2130,13 @@ function dfc.respawnRespawnGroup(param)
         end
         env.info("blocking this respawn as the group has been entirely destoyed", false)
     else
-        newGroupName = mist.cloneGroup(templateGroup, true).name
+        newGroupName = mist.respawnGroup(templateGroup, true).name
+        if PROSECUTORS and PROSECUTORS[newGroupName] then
+            TASWC.addProsecutor(PROSECUTORS[newGroupName].coalition, newGroupName, PROSECUTORS[newGroupName].engagementTypes)
+        end
+        if PATROLS and PATROLS[newGroupName] then
+            TASWC.addPatrol(PATROLS[newGroupName].coalition, newGroupName, PATROLS[newGroupName].searchRange, PATROLS[newGroupName].sonarEnabled, PATROLS[newGroupName].sonarRange)
+        end
     end
     if newGroupName then
         RESPAWNGROUPS[newGroupName] = param.respawnTime
@@ -2389,6 +2419,34 @@ function dfc.loadInternalCargo(param)
                                 end
                             end
                         end
+                    elseif param.type == DFS.supplyType.SF then
+                        transporterTable.cargo.cargoType = param.type
+                        transporterTable.cargo.volumeUsed = transporterTable.cargo.volumeUsed + DFS.cargoVolumes[param.type] --todo: make table for volume lookup
+                        transporterTable.addedMass = transporterTable.addedMass + DFS.cargoMasses[param.type]
+                        trigger.action.setUnitInternalCargo(transporterUnit:getName(), transporterTable.addedMass)
+                        if transporterTable.cargo.manifest == nil then
+                            transporterTable.cargo.manifest = {}
+                        end
+                        table.insert(transporterTable.cargo.manifest, param.type)
+                        local menuForDrop = transporterTable.dropMenu
+                        if dfc.isTroops(param.type) then menuForDrop = transporterTable.troopsMenu end
+                        if param.type == DFS.supplyType.SF then
+                            if not troopTutoriald[param.groupName] then
+                                trigger.action.outTextForGroup(transporterGroup:getID(), "You have loaded a SOF squad.\nWhen unloaded, SOF squads move to the closest Battle Position within 3km.\nTo send them to a specific point, place a map marker on the F10 map with the text 'SOF'.\nYou must unload them within 6km of this point for it to work.", 30, false)
+                                troopTutoriald[param.groupName] = true
+                            end
+                            missionCommands.addCommandForGroup(transporterGroup:getID(), "Begin Fast Rope (60s)", {}, FR.ropeLoop, {groupName = param.groupName, startTime = 0})
+                        end
+                        missionCommands.addCommandForGroup(transporterGroup:getID(), "Drop " .. DFS.supplyNames[param.type], menuForDrop, dfc.unloadInternalCargo, {point = {x = pickupLocation.x + 6, y = pickupLocation.y, z = pickupLocation.z + 6}, groupName = param.groupName, type = param.type, country = transporterUnit:getCountry(), seaPickup = seaPickup, frontPickup = frontPickup, groupId = transporterGroup:getID(), coalition = transporterCoalition, removeCommand = "Drop " .. DFS.supplyNames[param.type], carrierTypeName = param.carrierTypeName})
+                        if transporterTable.cargo.carrying == false then
+                            missionCommands.addCommandForGroup(transporterGroup:getID(), "Unload All Troops", transporterTable.dropMenu, dfc.unloadInternalCargo, {point = {x = pickupLocation.x + 6, y = pickupLocation.y, z = pickupLocation.z + 6}, groupName = param.groupName, type = "ALL", country = transporterUnit:getCountry(), seaPickup = seaPickup, frontPickup = frontPickup, groupId = transporterGroup:getID(), coalition = transporterCoalition, removeCommand = "Unload All Troops", carrierTypeName = param.carrierTypeName})
+                        else
+                            missionCommands.removeItemForGroup(transporterGroup:getID(), {[1] = "Unload All Troops"})
+                            missionCommands.addCommandForGroup(transporterGroup:getID(), "Unload All Troops", transporterTable.dropMenu, dfc.unloadInternalCargo, {point = {x = pickupLocation.x + 6, y = pickupLocation.y, z = pickupLocation.z + 6}, groupName = param.groupName, type = "ALL", country = transporterUnit:getCountry(), seaPickup = seaPickup, frontPickup = frontPickup, groupId = transporterGroup:getID(), coalition = transporterCoalition, removeCommand = "Unload All Troops", carrierTypeName = param.carrierTypeName})
+                        end
+                        transporterTable.cargo.carrying = true
+                        trigger.action.outTextForGroup(transporterGroup:getID(), "Loaded " .. DFS.supplyNames[param.type],5, false)
+
                     else
                         trigger.action.outTextForGroup(transporterGroup:getID(), "You are not close enough to a pickup zone to load cargo!", 5, false)
                     end
@@ -2657,9 +2715,10 @@ function dfc.troopUnload(droppingGroupName, troopType, ammo, paratroopers, proxi
                                 --timer.scheduleFunction(dfc.embarkSet, sfGroup, timer:getTime() + 1)
                             end
                         if sfGroup then
-                            DFS.deployedGroups[droppingGroup:getCoalition()][sfGroup] = {groupName = sfGroup, type = troopType, point = droppingPoint, cpyId = newCpy.id}
                             if (isWater == 2 or isWater == 3) then
                                 dfc.hvbss(sfGroup, droppingPoint, droppingGroup:getCoalition(), droppingGroup:getID(), droppingPlayerName)
+                            else
+                                DFS.deployedGroups[droppingGroup:getCoalition()][sfGroup] = {groupName = sfGroup, type = troopType, point = droppingPoint, cpyId = newCpy.id}
                             end
                         end
                     elseif troopType == "TRUCK" then
@@ -2760,7 +2819,8 @@ function dfc.canLoad(coalition, unit, isMortar)
     local unitVelo = unit:getVelocity()
     if unitPoint and unitVelo then
         local pickUpZone = dfc.findPickupZone(unitPoint, coalition)
-        if (pickUpZone and dfc.landed(unit:getGroup():getName())) or (isMortar and dfc.landed(unit:getGroup():getName())) then
+        local inPatrolShipRange = TASWC.inPatrolShipRange(unitPoint, coalition)
+        if (pickUpZone and dfc.landed(unit:getGroup():getName())) or (isMortar and dfc.landed(unit:getGroup():getName())) or (inPatrolShipRange and dfc.landed(unit:getGroup():getName()))then
             canLoad = true
         elseif pickUpZone == nil and isMortar == false then
             trigger.action.outTextForGroup(unit:getGroup():getID(), "You are not close enough to a pick up zone to load cargo!", 5)
@@ -2830,18 +2890,65 @@ function dfc.hvbss(boardingGroupName, dropPoint, boardingCoalition, droppingGrou
                 if foundShip then
                     DFS.raidedShips[closestShip.groupName] = 1
                     foundShip:getController():setOnOff(false)
-                    timer.scheduleFunction(dfc.startBoat, closestShip.groupName, timer:getTime()+305)
-                    trigger.action.outTextForGroup(droppingGroupID, "Marines are securing ship and cargo!\nShip will be rigged to explode in 5 minutes", 30, false)
-                    timer.scheduleFunction(dfc.destroyGroup, boardingGroupName, timer:getTime()+125)
-                    timer.scheduleFunction(dfc.destroyShip, closestShip.groupName, timer:getTime() + 300)
-                    if PIRACY then
-                        timer.scheduleFunction(dfc.cargoBoat, {shipName = closestShip.groupName, boardingCoalition = boardingCoalition, boardingGroupName = boardingGroupName, boardingPlayerName = droppingPlayerName}, timer:getTime()+120)
+                    trigger.action.outTextForGroup(droppingGroupID, "Marines are taking control of the ship!", 30, false)
+                    timer.scheduleFunction(dfc.destroyGroup, boardingGroupName, timer:getTime()+60)
+                    local shipCpy = CpyControl.getCompanyByGroupName(closestShip.groupName)
+                    if PIRACY and shipCpy then
+                        timer.scheduleFunction(dfc.executePirateAction, {targetShipGroupname = closestShip.groupName, boardingCoalition = boardingCoalition, droppingPlayerName = droppingPlayerName}, timer:getTime() + 60)
+                    else
+                        trigger.action.outTextForGroup(droppingGroupID, "Ship is rigged to explode in 2 minutes!", 30, false)
+                        timer.scheduleFunction(dfc.destroyShip, closestShip.groupName, timer:getTime() + 120)
                     end
                 end
+            else
+                boardingGroup:destroy()
+                trigger.action.outTextForGroup(droppingGroupID, "Your SOF troops were unloaded over water out of range of a capturable ship.\nThey are now dead.", 15, false)
             end
         end
     end
 end
+
+--targetShipGroupname, boardingCoalition, droppingPlayerName
+function dfc.executePirateAction(param)
+    local shipCpy = CpyControl.getCompanyByGroupName(param.targetShipGroupname)
+    if shipCpy then
+        local route = dfc.getPiracyRouteForCoaltion(param.boardingCoalition)
+        shipCpy:updateMission(route, -1, 99)
+        shipCpy:despawn()
+        if shipCpy.coalitionId ~= 0 then
+            shipCpy.units = {[1] = Platoons[shipCpy.coalitionId]["Shipping"][1]}
+        end
+        shipCpy.neutral = false
+        shipCpy.coalitionId = param.boardingCoalition
+        shipCpy:spawn()
+        if WWEvents then
+            WWEvents.playerCapturedShip(param.droppingPlayerName, param.boardingCoalition, " captured a cargo ship!")
+        end
+    end
+end
+
+
+function dfc.testPiracy(groupName)
+    local closestShip = {}
+    closestShip.groupName = groupName
+    trigger.action.outText("Testing piracy on " .. groupName, 10, false)
+    DFS.raidedShips[closestShip.groupName] = 1
+    if PIRACY then
+        local shipCpy = CpyControl.getCompanyByGroupName(closestShip.groupName)
+        if shipCpy then
+            local route = dfc.getPiracyRouteForCoaltion(1)
+            shipCpy:updateMission(route, -1, 99)
+            shipCpy:despawn()
+            -- shipCpy.neutral = true
+            shipCpy.units = {[1] = Platoons[shipCpy.coalitionId]["Shipping"][1]}
+            shipCpy.coalitionId = 1
+            shipCpy:spawn()
+        end
+    else
+        timer.scheduleFunction(dfc.destroyShip, closestShip.groupName, timer:getTime() + 300)
+    end
+end
+
 function dfc.destroyShip(shipName)
     local shipGroup = Group.getByName(shipName)
     if shipGroup then
@@ -2854,27 +2961,16 @@ function dfc.destroyShip(shipName)
         end
     end
 end
--- shipName, boatSpawnPoint, explFuncId
-function dfc.cargoBoat(param)
-    if param.boardingPlayerName == nil then param.boardingPlayerName = "Name not found" end
-    if Group.getByName(param.boardingGroupName) then
-        local shipGroup = Group.getByName(param.shipName)
-        if shipGroup then
-            local shipUnit = shipGroup:getUnit(1)
-            if shipUnit then
-                local shipPoint = shipUnit:getPoint()
-                local shipPos = shipUnit:getPosition()
-                if shipPoint and shipPos then
-                    local boatSpawnPoint = Utils.VectorAdd(shipPoint, Utils.ScalarMult(Utils.RotateVector(shipPos.x, -0.26), -100))
-                    local pirateBoatName = FirebaseGroups.spawnPirateBoat(boatSpawnPoint, param.boardingCoalition)
-                    if WWEvents then
-                        WWEvents.playerCapturedShip(param.boardingPlayerName, param.boardingCoalition, " captured a cargo ship!")
-                    end
-                    dfc.checkPirate({convoyName = pirateBoatName, playerName = param.boardingPlayerName, boardingCoalition = param.boardingCoalition })
-                end
-            end
+
+function dfc.getPiracyRouteForCoaltion(coalitionId)
+    local listOfPoints = {}
+    for i = 1, 20 do
+        local zone = trigger.misc.getZone(coalitionId.."-pwp-"..i)
+        if zone and zone.point then
+            table.insert(listOfPoints, zone.point)
         end
     end
+    return listOfPoints
 end
 function dfc.startBoat(boatName)
     local pirateGroup = Group.getByName(boatName)
