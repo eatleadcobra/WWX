@@ -520,6 +520,29 @@ function DF_UTILS.calculateBRAA(param)
 		end
 	end
 end
+
+--param.fromPoint, param.toPoint
+function DF_UTILS.calculateBRAAFromPoints(param)
+    local targetPos = param.toPoint
+    local playerPos = param.fromPoint
+    if targetPos and playerPos then
+        local vector = {x = targetPos.x - playerPos.x, y = targetPos.y - playerPos.y, z = targetPos.z - playerPos.z}
+        ---@diagnostic disable-next-line: deprecated
+        local bearing = math.atan2(vector.z, vector.x)
+        if bearing < 0 then bearing = bearing + (2 * math.pi) end
+        local bearingInDeg = bearing * (180/math.pi)
+        local reverseBearingInDeg = bearingInDeg + 180
+        if reverseBearingInDeg > 360 then reverseBearingInDeg = reverseBearingInDeg - 360 end
+        local xDistance = playerPos.x - targetPos.x
+        local yDistance = playerPos.z - targetPos.z
+        local distanceToTarget = tonumber(math.sqrt(xDistance*xDistance + yDistance*yDistance))
+        local distanceToTargetNM = tonumber(string.format("%.0f", distanceToTarget * 0.000539957))
+        local distanceToTargetStringM = string.format("%.0f",distanceToTarget/1000)
+        local distanceToTargetStringI = string.format("%.0f",distanceToTargetNM)
+        
+        return bearingInDeg, distanceToTargetStringM, distanceToTargetStringI
+    end
+end
 function DF_UTILS.randomThanks(param)
 	local playerName = param.playerName
 	local thanksMessages = {

@@ -207,7 +207,7 @@ Platoons = {
             [3] = "M 818"
         },
         ["Shipping"] = {
-            [1] = "HandyWind",
+            [1] = "Ship_Tilde_Supply",
             [2] = "leander-gun-ariadne"
         }
     }

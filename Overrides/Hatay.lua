@@ -23,6 +23,14 @@ SHIPPING = true
 CAPTURE = false
 COMPANIESIGNOREROADS = true
 VIGGENDTCENFORCEMENT = false
+FIXEDWINGANTISHIPGROUPS = {
+    [1] = "Red-Antiship",
+    [2] = "Blue-Antiship",
+}
+FIXEDWINGANTISHIPGROUPTARGETDELAY = {
+    [1] = 200,
+    [2] = 15
+}
 CAVICS = {
     [1] = {
         [1] = {text = "AT - BRDM", typename = "BRDM-2_malyutka"},
@@ -45,7 +53,63 @@ NAVALCONVOY = {
 }
 RESPAWNGROUPS = {
     ["Red-RD-SA2"] = 7200, -- 2 hours
+    ["Blue-ASW-Patrol-1"] = 900, -- 15 min
+    ["Red-ASW-Patrol-1"] = 900, -- 15 min
+    ["Blue-Pirate-Carrier"] = 1800, --30 min
+    ["Red-Pirate-Carrier"] = 1800, --30 min
 }
+PROSECUTORS = {
+    ["Blue-Silkworm-1"] = {
+        coalition = 2,
+        engagementTypes = {["surface"] = true},
+        range = 100, --km
+    },
+    ["Blue-MissileBoats"] = {
+        coalition = 2,
+        engagementTypes = {["surface"] = true},
+        range = 200, --km
+    }
+}
+PATROLS = {
+    ["Blue-ASW-Patrol-1"] = {
+        coalition = 2,
+        sonarEnabled = true,
+        searchRange = 140, --km
+        sonarRange =  18000,--m
+    },
+    ["Red-ASW-Patrol-1"] = {
+        coalition = 1,
+        sonarEnabled = true,
+        searchRange = 140, --km
+        sonarRange =  18000,--m
+    },
+    ["Red-MPRA"] = {
+        coalition = 1,
+        searchRange = 30,
+        sonarEnabled = false
+    },
+    ["Blue-Pirate-Carrier"] = {
+        coalition = 2,
+        sonarEnabled = false,
+        searchRange = 40, --km
+        sonarRange =  0,--m
+    },
+    ["Red-Pirate-Carrier"] = {
+        coalition = 1,
+        sonarEnabled = false,
+        searchRange = 40, --km
+        sonarRange =  0,--m
+    },
+}
+NEUTRALSHIPS = {
+    [1] = "HandyWind",
+    [2] = "Ship_Tilde_Supply",
+    [3] = "Seawise_Giant",
+    [4] = "Dry-cargo ship-2",
+    [5] = "ELNYA",
+    [6] = "ZWEZDNY",
+}
+NEUTRALSHIPROUTES = 4
 SUNSET = 65130 -- 18:05:30 local time
 RUNTIME = 43200 -- 12 hours runtime
 -- counts
@@ -131,8 +195,7 @@ Platoons = {
             [2] = "GAZ-66"
         },
         ["Shipping"] = {
-            [1] = "HandyWind",
-            [2] = "CastleClass_01"
+            [1] = "Ship_Tilde_Supply"
         }
     },
     [2] = {
@@ -206,8 +269,7 @@ Platoons = {
             [2] = "M 818"
         },
         ["Shipping"] = {
-            [1] = "HandyWind",
-            [2] = "CastleClass_01"
+            [1] = "HandyWind"
         }
     }
 }
