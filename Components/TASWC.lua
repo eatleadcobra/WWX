@@ -8,6 +8,10 @@ local contactFadeTime = 300 -- five minutes
 local visualSearchRange = 5000 --5km to the horizon 
 local defaultSonarRange = 12000
 local costalDefenceAircraftCooldown = 600 -- ten minutes
+local reservedMarkIds = 200
+local reservedMarkIndex = 1
+
+local reservedMarks = {}
 
 taswc.contactIdCounters = {
     [1] = 1,
@@ -790,7 +794,7 @@ function taswc.drawContact(coalitionId, contactName, contactType)
                     trigger.action.setMarkupColorFill(contactInfo.markups[i], {taswc.colors[contactInfo.vid][1],taswc.colors[contactInfo.vid][2],taswc.colors[contactInfo.vid][3],0.5})
                 end
             end
-            local numberId = DrawingTools.newMarkId()
+            local numberId = taswc.newMarkId()
             trigger.action.textToAll(coalitionId, numberId, {x = contactPoint.x + 1.2*contactDotRadius, y = 0, z = contactPoint.z + 1.2*contactDotRadius}, {0,0,0,1}, {0,0,0,0}, 13, true, taswc.contactIds[coalitionId][contactName] .. " | Age: " .. math.floor(contactInfo.age/60))
             table.insert(contactInfo.markups, numberId)
         end
@@ -798,8 +802,8 @@ function taswc.drawContact(coalitionId, contactName, contactType)
 end
 function taswc.drawSubsurfaceEnemy(coalitionId, contactInfo) -- half diamond
     local contactPoint = contactInfo.point
-    local dotId = DrawingTools.newMarkId()
-    local chevronId = DrawingTools.newMarkId()
+    local dotId = taswc.newMarkId()
+    local chevronId = taswc.newMarkId()
     local lowerI = {x = contactPoint.x - contactBaseleglength, y = 0, z = contactPoint.z}
     local lowerO = {x = contactPoint.x - contactBaseleglength - contactLineWidth, y = 0, z = contactPoint.z}
     local leftI = {x = contactPoint.x, y = 0, z = contactPoint.z - contactBaseleglength}
@@ -814,8 +818,8 @@ function taswc.drawSubsurfaceEnemy(coalitionId, contactInfo) -- half diamond
 end
 function taswc.drawSubsurfaceContact(coalitionId, contactInfo) -- half square
     local contactPoint = contactInfo.point
-    local dotId = DrawingTools.newMarkId()
-    local bracketId = DrawingTools.newMarkId()
+    local dotId = taswc.newMarkId()
+    local bracketId = taswc.newMarkId()
 
     local topLO = {x = contactPoint.x, y = 0, z = contactPoint.z - contactBaseleglength - contactLineWidth}
     local topLI = {x = contactPoint.x, y = 0, z = contactPoint.z - contactBaseleglength}
@@ -834,8 +838,8 @@ function taswc.drawSubsurfaceContact(coalitionId, contactInfo) -- half square
 end
 function taswc.drawSurfaceEnemy(coalitionId, contactInfo) -- diamond
     local contactPoint = contactInfo.point
-    local dotId = DrawingTools.newMarkId()
-    local diamondId = DrawingTools.newMarkId()
+    local dotId = taswc.newMarkId()
+    local diamondId = taswc.newMarkId()
     local lowerI = {x = contactPoint.x - contactBaseleglength, y = 0, z = contactPoint.z}
     local lowerO = {x = contactPoint.x - contactBaseleglength - contactLineWidth, y = 0, z = contactPoint.z}
     local leftI = {x = contactPoint.x, y = 0, z = contactPoint.z - contactBaseleglength}
@@ -856,8 +860,8 @@ function taswc.drawSurfaceEnemy(coalitionId, contactInfo) -- diamond
 end
 function taswc.drawSurfaceContact(coalitionId, contactInfo) -- square
     local contactPoint = contactInfo.point
-    local dotId = DrawingTools.newMarkId()
-    local squareId = DrawingTools.newMarkId()
+    local dotId = taswc.newMarkId()
+    local squareId = taswc.newMarkId()
     local centerI1 = {x = contactPoint.x + contactBaseleglength, y = 0, z = contactPoint.z+0.1}
     local centerO1 = {x = contactPoint.x + contactBaseleglength + contactLineWidth, y = 0, z = contactPoint.z+0.1}
     local centerI2 = {x = contactPoint.x + contactBaseleglength, y = 0, z = contactPoint.z-0.1}
@@ -890,7 +894,7 @@ function taswc.init()
         if noticeZone then
             taswc.markups[c].notice = {}
             taswc.markups[c].notice.point = noticeZone.point
-            taswc.markups[c].notice.markId = DrawingTools.newMarkId()
+            taswc.markups[c].notice.markId = taswc.newMarkId()
             trigger.action.textToAll(c, taswc.markups[c].notice.markId, taswc.markups[c].notice.point, {0,0,0,1}, {0.8235, 0.7059, 0.5490, 0.8}, 14, true, "Init")
         end
     end
@@ -905,6 +909,22 @@ function taswc.init()
         end
     end
 end
+
+function taswc.reserveMarkIds()
+    for i = 1, reservedMarkIds do
+        reservedMarks[i] = DrawingTools.newMarkId()
+    end
+end
+
+function taswc.newMarkId()
+    local returnMarkId = reservedMarks[reservedMarkIndex]
+    reservedMarkIndex = reservedMarkIndex + 1
+    if reservedMarkIndex > reservedMarkIds then
+        reservedMarkIndex = 1
+    end
+    return returnMarkId
+end
+
 function taswc.mainloop()
     taswc.updateContacts()
     taswc.checkProsecutors()
