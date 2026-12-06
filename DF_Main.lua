@@ -2714,9 +2714,10 @@ function dfc.troopUnload(droppingGroupName, troopType, ammo, paratroopers, proxi
                                 --timer.scheduleFunction(dfc.embarkSet, sfGroup, timer:getTime() + 1)
                             end
                         if sfGroup then
-                            DFS.deployedGroups[droppingGroup:getCoalition()][sfGroup] = {groupName = sfGroup, type = troopType, point = droppingPoint, cpyId = newCpy.id}
                             if (isWater == 2 or isWater == 3) then
                                 dfc.hvbss(sfGroup, droppingPoint, droppingGroup:getCoalition(), droppingGroup:getID(), droppingPlayerName)
+                            else
+                                DFS.deployedGroups[droppingGroup:getCoalition()][sfGroup] = {groupName = sfGroup, type = troopType, point = droppingPoint, cpyId = newCpy.id}
                             end
                         end
                     elseif troopType == "TRUCK" then
