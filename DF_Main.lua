@@ -2418,6 +2418,34 @@ function dfc.loadInternalCargo(param)
                                 end
                             end
                         end
+                    elseif param.type == DFS.supplyType.SF then
+                        transporterTable.cargo.cargoType = param.type
+                        transporterTable.cargo.volumeUsed = transporterTable.cargo.volumeUsed + DFS.cargoVolumes[param.type] --todo: make table for volume lookup
+                        transporterTable.addedMass = transporterTable.addedMass + DFS.cargoMasses[param.type]
+                        trigger.action.setUnitInternalCargo(transporterUnit:getName(), transporterTable.addedMass)
+                        if transporterTable.cargo.manifest == nil then
+                            transporterTable.cargo.manifest = {}
+                        end
+                        table.insert(transporterTable.cargo.manifest, param.type)
+                        local menuForDrop = transporterTable.dropMenu
+                        if dfc.isTroops(param.type) then menuForDrop = transporterTable.troopsMenu end
+                        if param.type == DFS.supplyType.SF then
+                            if not troopTutoriald[param.groupName] then
+                                trigger.action.outTextForGroup(transporterGroup:getID(), "You have loaded a SOF squad.\nWhen unloaded, SOF squads move to the closest Battle Position within 3km.\nTo send them to a specific point, place a map marker on the F10 map with the text 'SOF'.\nYou must unload them within 6km of this point for it to work.", 30, false)
+                                troopTutoriald[param.groupName] = true
+                            end
+                            missionCommands.addCommandForGroup(transporterGroup:getID(), "Begin Fast Rope (60s)", {}, FR.ropeLoop, {groupName = param.groupName, startTime = 0})
+                        end
+                        missionCommands.addCommandForGroup(transporterGroup:getID(), "Drop " .. DFS.supplyNames[param.type], menuForDrop, dfc.unloadInternalCargo, {point = {x = pickupLocation.x + 6, y = pickupLocation.y, z = pickupLocation.z + 6}, groupName = param.groupName, type = param.type, country = transporterUnit:getCountry(), seaPickup = seaPickup, frontPickup = frontPickup, groupId = transporterGroup:getID(), coalition = transporterCoalition, removeCommand = "Drop " .. DFS.supplyNames[param.type], carrierTypeName = param.carrierTypeName})
+                        if transporterTable.cargo.carrying == false then
+                            missionCommands.addCommandForGroup(transporterGroup:getID(), "Unload All Troops", transporterTable.dropMenu, dfc.unloadInternalCargo, {point = {x = pickupLocation.x + 6, y = pickupLocation.y, z = pickupLocation.z + 6}, groupName = param.groupName, type = "ALL", country = transporterUnit:getCountry(), seaPickup = seaPickup, frontPickup = frontPickup, groupId = transporterGroup:getID(), coalition = transporterCoalition, removeCommand = "Unload All Troops", carrierTypeName = param.carrierTypeName})
+                        else
+                            missionCommands.removeItemForGroup(transporterGroup:getID(), {[1] = "Unload All Troops"})
+                            missionCommands.addCommandForGroup(transporterGroup:getID(), "Unload All Troops", transporterTable.dropMenu, dfc.unloadInternalCargo, {point = {x = pickupLocation.x + 6, y = pickupLocation.y, z = pickupLocation.z + 6}, groupName = param.groupName, type = "ALL", country = transporterUnit:getCountry(), seaPickup = seaPickup, frontPickup = frontPickup, groupId = transporterGroup:getID(), coalition = transporterCoalition, removeCommand = "Unload All Troops", carrierTypeName = param.carrierTypeName})
+                        end
+                        transporterTable.cargo.carrying = true
+                        trigger.action.outTextForGroup(transporterGroup:getID(), "Loaded " .. DFS.supplyNames[param.type],5, false)
+
                     else
                         trigger.action.outTextForGroup(transporterGroup:getID(), "You are not close enough to a pickup zone to load cargo!", 5, false)
                     end
@@ -2870,6 +2898,9 @@ function dfc.hvbss(boardingGroupName, dropPoint, boardingCoalition, droppingGrou
                         timer.scheduleFunction(dfc.destroyShip, closestShip.groupName, timer:getTime() + 120)
                     end
                 end
+            else
+                boardingGroup:destroy()
+                trigger.action.outTextForGroup(droppingGroupID, "Your SOF troops were unloaded over water out of range of a valid ship. They are now dead.", 15, false)
             end
         end
     end
