@@ -131,8 +131,8 @@ DFS.heloCapacities = {
             ["Recon Troops"] = 7,
             ["JTAC"] = 8,
         },
-        volume = 3,
-        seats = 3
+        volume = 6,
+        seats = 6
     },
     ["OH58D"] = {
         types = {
