@@ -127,6 +127,7 @@ DFS.heloCapacities = {
     },
     ["SA342L"] = {
         types = {
+            ["Special Forces"] = 6,
             ["Recon Troops"] = 7,
             ["JTAC"] = 8,
         },
