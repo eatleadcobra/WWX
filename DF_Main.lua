@@ -2900,7 +2900,7 @@ function dfc.hvbss(boardingGroupName, dropPoint, boardingCoalition, droppingGrou
                 end
             else
                 boardingGroup:destroy()
-                trigger.action.outTextForGroup(droppingGroupID, "Your SOF troops were unloaded over water out of range of a valid ship. They are now dead.", 15, false)
+                trigger.action.outTextForGroup(droppingGroupID, "Your SOF troops were unloaded over water out of range of a capturable ship.\nThey are now dead.", 15, false)
             end
         end
     end
