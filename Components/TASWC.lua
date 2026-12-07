@@ -438,6 +438,7 @@ function taswc.prosecuteTargetAir(coalitionId, contactInfo)
                         if Utils.PointDistance(contactInfo.point, airDefPoint) <= airDefRadius then
                             if taswc.lastAirSent[coalitionId] < 0 or (timer.getTime() - taswc.lastAirSent[coalitionId] > costalDefenceAircraftCooldown) then
                                 local attackPlaneGroupName = mist.cloneGroup(taswc.ashGroupNames[coalitionId], true).name
+                                taswc.lastAirSent[coalitionId] = timer.getTime()
                                 timer.scheduleFunction(taswc.assignAttackPlane, {attackGroupName = attackPlaneGroupName, targetId = targetGroupId, coalitionId = coalitionId, contactName = contactInfo.contactName}, timer:getTime() + FIXEDWINGANTISHIPGROUPTARGETDELAY[coalitionId])
                                 taswc.contacts[coalitionId][contactInfo.contactName].engaged = true
                                 trigger.action.outTextForCoalition(coalitionId, "Our anti-ship aircraft are engaging hostile target track " .. taswc.contactIds[coalitionId][contactInfo.contactName], 30, false)
@@ -507,7 +508,7 @@ function taswc.checkPatrols()
                             local detectedEnemies = pController:getDetectedTargets(Controller.Detection.VISUAL,Controller.Detection.OPTIC, Controller.Detection.RADAR)
                             for i = 1, #detectedEnemies do
                                 local detectedUnit = detectedEnemies[i].object
-                                if detectedUnit then
+                                if detectedUnit and detectedUnit:getDesc() and detectedUnit:getDesc().category == 3 then
                                     TASWC.addContact(c, detectedUnit:getName(), "surface")
                                     TASWC.idContact(c,detectedUnit:getName(), detectedUnit:getCoalition())
                                 end
