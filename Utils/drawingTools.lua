@@ -420,3 +420,99 @@ function DrawingTools.numberBP(point, radius, number, max)
     local offPoint = {x = point.x - fontSize/2, y = point.y, z = point.z + radius + fontSize/2}
     trigger.action.textToAll(-1, id, offPoint, {0,0,0,1}, {0,0,0,0}, fontSize, true, number)
 end
+
+local ComplexMark = {}
+ComplexMark.__index = ComplexMark
+local leg = 800
+local outerScale = (leg + 100) / leg
+local dotRadius = 100
+local dotOutline = {0,0,0,1}
+local hiddenColor = {0,0,0,0}
+local contactMarkVertices = {
+    square = {
+        {leg, -leg}, {leg, leg}, {-leg, leg}, {-leg, -leg}, {leg, -leg},
+    },
+    diamond = {
+        {leg, 0}, {0, leg}, {-leg, 0}, {0, -leg}, {leg, 0},
+    },
+    halfSquare = {
+        {0, -leg}, {-leg, -leg}, {-leg, leg}, {0, leg},
+    },
+    halfDiamond = {
+        {0, -leg}, {-leg, 0}, {0, leg},
+    },
+}
+function ComplexMark.new()
+    local self = setmetatable({}, ComplexMark)
+    self.lines = {}
+    for i = 1, 12 do
+        self.lines[i] = DrawingTools.newMarkId()
+    end
+    self.circle = {DrawingTools.newMarkId()}
+    self.createdLines = 0
+    return self
+end
+
+local function contactVertex(point, vertex, scale)
+    return {x = point.x + vertex[1] * scale, y = 0, z = point.z + vertex[2] * scale}
+end
+
+local function drawComplexContact(self, coalitionId, contactInfo, color, shape)
+    assert(coalitionId ~= nil, "ComplexMark requires a coalition ID")
+    assert(self.coalitionId == nil or self.coalitionId == coalitionId, "ComplexMark cannot change coalition")
+    assert(color ~= nil, "ComplexMark requires an RGBA color")
+    local contactPoint = contactInfo.point
+    local vertices = contactMarkVertices[shape]
+    local circleId = self.circle[1]
+    local outline = shape == "square" and color or dotOutline
+
+    if self.coalitionId == nil then
+        trigger.action.circleToAll(coalitionId, circleId, contactPoint, dotRadius, outline, color, 1, true, nil)
+        self.coalitionId = coalitionId
+    else
+        trigger.action.setMarkupPositionStart(circleId, contactPoint)
+        trigger.action.setMarkupColor(circleId, outline)
+        trigger.action.setMarkupColorFill(circleId, color)
+    end
+
+    local lineIndex = 0
+    for i = 1, #vertices - 1 do
+        -- The inner and outer paths keep both strokes joined at the corners.
+        for stroke = 1, 2 do
+            local scale = stroke == 1 and 1 or outerScale
+            local startPoint = contactVertex(contactPoint, vertices[i], scale)
+            local endPoint = contactVertex(contactPoint, vertices[i + 1], scale)
+            lineIndex = lineIndex + 1
+            local lineId = self.lines[lineIndex]
+            if lineIndex > self.createdLines then
+                trigger.action.lineToAll(coalitionId, lineId, startPoint, endPoint, color, 1, true, nil)
+                self.createdLines = lineIndex
+            else
+                trigger.action.setMarkupPositionStart(lineId, startPoint)
+                trigger.action.setMarkupPositionEnd(lineId, endPoint)
+                trigger.action.setMarkupColor(lineId, color)
+            end
+        end
+    end
+    for i = lineIndex + 1, self.createdLines do
+        trigger.action.setMarkupColor(self.lines[i], hiddenColor)
+    end
+end
+
+function ComplexMark:drawSubsurfaceEnemy(coalitionId, contactInfo, color)
+    drawComplexContact(self, coalitionId, contactInfo, color, "halfDiamond")
+end
+function ComplexMark:drawSubsurfaceContact(coalitionId, contactInfo, color)
+    drawComplexContact(self, coalitionId, contactInfo, color, "halfSquare")
+end
+function ComplexMark:drawSurfaceEnemy(coalitionId, contactInfo, color)
+    drawComplexContact(self, coalitionId, contactInfo, color, "diamond")
+end
+function ComplexMark:drawSurfaceContact(coalitionId, contactInfo, color)
+    drawComplexContact(self, coalitionId, contactInfo, color, "square")
+end
+
+-- Drawing binds the reserved IDs to the supplied coalition on first use.
+function DrawingTools.getComplexMark()
+    return ComplexMark.new()
+end
