@@ -783,7 +783,7 @@ function taswc.drawContact(coalitionId, contactName, contactType)
                 trigger.action.textToAll(coalitionId, numberId, {x = contactPoint.x + 1.2*contactDotRadius, y = 0, z = contactPoint.z + 1.2*contactDotRadius}, {0,0,0,1}, {0,0,0,0}, 13, true, taswc.contactIds[coalitionId][contactName] .. " | Age: " .. math.floor(contactInfo.age/60))
                 table.insert(contactInfo.markups, circleId)
                 table.insert(contactInfo.markups, numberId)
-            else
+            elseif contactInfo.markups[1] and contactInfo.markups[2] then
                 trigger.action.setMarkupPositionStart(contactInfo.markups[1], contactPoint)
                 trigger.action.setMarkupColorFill(contactInfo.markups[1], {taswc.colors[contactInfo.vid][1],taswc.colors[contactInfo.vid][2],taswc.colors[contactInfo.vid][3],0.3})
                 trigger.action.setMarkupPositionStart(contactInfo.markups[2], {x = contactPoint.x + 1.2*contactDotRadius, y = 0, z = contactPoint.z + 1.2*contactDotRadius})
