@@ -420,3 +420,160 @@ function DrawingTools.numberBP(point, radius, number, max)
     local offPoint = {x = point.x - fontSize/2, y = point.y, z = point.z + radius + fontSize/2}
     trigger.action.textToAll(-1, id, offPoint, {0,0,0,1}, {0,0,0,0}, fontSize, true, number)
 end
+-- ComplexMark class
+local ComplexMark = {}
+ComplexMark.__index = ComplexMark
+
+local complexMarksByCoalition = {}
+
+local leg = 800
+local outerScale = (leg + 100) / leg -- outer lines offset by 100 from the inner line
+local dotRadius = 100
+local invisible = {0,0,0,0}
+
+local contactMarkVertices = {
+    square = {
+        {leg, -leg}, {leg, leg}, {-leg, leg}, {-leg, -leg}, {leg, -leg},
+    },
+    diamond = {
+        {leg, 0}, {0, leg}, {-leg, 0}, {0, -leg}, {leg, 0},
+    },
+    halfSquare = {
+        {0, -leg}, {-leg, -leg}, {-leg, leg}, {0, leg},
+    },
+    halfDiamond = {
+        {0, -leg}, {-leg, 0}, {0, leg},
+    },
+}
+
+function ComplexMark.new(coalitionId)
+    local self = setmetatable({}, ComplexMark)
+    self.lines = {}
+    for i = 1, 12 do
+        self.lines[i] = DrawingTools.newMarkId()
+    end
+    self.circle = DrawingTools.newMarkId()
+    self.text = DrawingTools.newMarkId()
+    self.textBound = false
+    self.createdLines = 0
+    self.bound = false
+    self.coalitionId = coalitionId
+    return self
+end
+
+local function contactVertex(point, vertex, scale)
+    return {x = point.x + vertex[1] * scale, y = 0, z = point.z + vertex[2] * scale}
+end
+
+local function drawComplexContact(self, coalitionId, contactInfo, colour, shape)
+    local contactPoint = contactInfo.point
+    local vertices = contactMarkVertices[shape]
+    local circleId = self.circle
+
+    if not self.bound then
+        trigger.action.circleToAll(coalitionId, circleId, contactPoint, dotRadius, colour, colour, 1, true, nil)
+        self.bound = true
+    else
+        trigger.action.setMarkupPositionStart(circleId, contactPoint)
+        trigger.action.setMarkupColor(circleId, colour)
+        trigger.action.setMarkupColorFill(circleId, colour)
+    end
+
+    local lineIndex = 0
+    for i = 1, #vertices - 1 do
+        for stroke = 1, 2 do
+            local scale = stroke == 1 and 1 or outerScale
+            local startPoint = contactVertex(contactPoint, vertices[i], scale)
+            local endPoint = contactVertex(contactPoint, vertices[i + 1], scale)
+            lineIndex = lineIndex + 1
+            local lineId = self.lines[lineIndex]
+            if lineIndex > self.createdLines then
+                trigger.action.lineToAll(coalitionId, lineId, startPoint, endPoint, colour, 1, true, nil)
+                self.createdLines = lineIndex
+            else
+                trigger.action.setMarkupPositionStart(lineId, startPoint)
+                trigger.action.setMarkupPositionEnd(lineId, endPoint)
+                trigger.action.setMarkupColor(lineId, colour)
+            end
+        end
+    end
+    for i = lineIndex + 1, self.createdLines do
+        trigger.action.setMarkupColor(self.lines[i], invisible)
+    end
+end
+
+function ComplexMark:drawSubsurfaceEnemy(coalitionId, contactInfo, colour)
+    drawComplexContact(self, coalitionId, contactInfo, colour, "halfDiamond")
+end
+function ComplexMark:drawSubsurfaceContact(coalitionId, contactInfo, colour)
+    drawComplexContact(self, coalitionId, contactInfo, colour, "halfSquare")
+end
+function ComplexMark:drawSurfaceEnemy(coalitionId, contactInfo, colour)
+    drawComplexContact(self, coalitionId, contactInfo, colour, "diamond")
+end
+function ComplexMark:drawSurfaceContact(coalitionId, contactInfo, colour)
+    drawComplexContact(self, coalitionId, contactInfo, colour, "square")
+end
+
+function ComplexMark:releaseComplexMark()
+    local pool = complexMarksByCoalition[self.coalitionId]
+    if pool == nil then
+        pool = {}
+        complexMarksByCoalition[self.coalitionId] = pool
+    end
+
+    for i = 1, #pool do
+        if pool[i] == self then
+            return
+        end
+    end
+
+    trigger.action.setMarkupColor(self.circle, invisible)
+    trigger.action.setMarkupColorFill(self.circle, invisible)
+    for i = 1, self.createdLines do
+        trigger.action.setMarkupColor(self.lines[i], invisible)
+    end
+
+    if self.textBound then
+        trigger.action.setMarkupText(self.text, "")
+    end
+
+    table.insert(pool, self)
+end
+
+function DrawingTools.getComplexMark(coalitionId)
+    local pool = complexMarksByCoalition[coalitionId]
+    if pool == nil then
+        pool = {}
+        complexMarksByCoalition[coalitionId] = pool
+    end
+
+    for i = #pool, 1, -1 do
+        local mark = pool[i]
+        table.remove(pool, i)
+        mark.coalitionId = coalitionId
+        return mark
+    end
+
+    return ComplexMark.new(coalitionId)
+end
+
+function ComplexMark:setText(point, text, size)
+    local textPoint = point or {x = 0, y = 0, z = 0}
+    local fontSize = size or 13
+
+    if not self.textBound then
+        trigger.action.textToAll(self.coalitionId, self.text, textPoint, {0,0,0,1}, {0,0,0,0}, fontSize, true, text or "")
+        self.textBound = true
+    else
+        trigger.action.setMarkupPositionStart(self.text, textPoint)
+        trigger.action.setMarkupText(self.text, text or "")
+    end
+end
+
+function ComplexMark:clearText()
+    if self.textBound then
+        trigger.action.setMarkupText(self.text, "")
+        trigger.action.setMarkupColorFill(self.text, invisible)
+    end
+end
