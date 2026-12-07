@@ -1780,19 +1780,23 @@ function dfc.checkPirate(param)
 end
 local nshipCounter = 1
 function dfc.shippingLoop()
+    local boatSent = false
     for c = 1,2 do
         if COALITIONSHIPPINGMETHODS == nil or (COALITIONSHIPPINGMETHODS and COALITIONSHIPPINGMETHODS[c].shipping) then
             if timer:getTime() - DFS.status[c].lastShipTime > (DFS.status.shipConvoyInterval) or DFS.status[c].lastShipTime == 0 then
                 CpyControl.newShip(c, nil)
-                if NEUTRALSHIPS and NEUTRALSHIPROUTES then
-                    CpyControl.newNeutralShip(nshipCounter)
-                    nshipCounter = nshipCounter + 1
-                    if nshipCounter > NEUTRALSHIPROUTES then
-                        nshipCounter = 1
-                    end
-                end
+                boatSent = true
                 DFS.status[c].lastShipTime = timer:getTime()
                 if DFS.status[c].lastShipTime == 0 then DFS.status[c].lastShipTime = 1 end
+            end
+        end
+    end
+    if boatSent then
+        if NEUTRALSHIPS and NEUTRALSHIPROUTES then
+            CpyControl.newNeutralShip(nshipCounter)
+            nshipCounter = nshipCounter + 1
+            if nshipCounter > NEUTRALSHIPROUTES then
+                nshipCounter = 1
             end
         end
     end
