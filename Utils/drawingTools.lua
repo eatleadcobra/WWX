@@ -460,7 +460,7 @@ end
 local function drawComplexContact(self, coalitionId, contactInfo, color, shape)
     assert(coalitionId ~= nil, "ComplexMark requires a coalition ID")
     assert(self.coalitionId == nil or self.coalitionId == coalitionId, "ComplexMark cannot change coalition")
-    assert(color ~= nil, "ComplexMark requires an RGBA color")
+    assert(color ~= nil, "ComplexMark requires a colour")
     local contactPoint = contactInfo.point
     local vertices = contactMarkVertices[shape]
     local circleId = self.circle[1]
