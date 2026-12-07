@@ -165,6 +165,7 @@ FARPAirfields = {
 		["Kingsfield"] = true,
 		["Gecitkale"] = true,
 		["Pinarbashi"] = true,
+		["Ercan"] = true
     },
     [2] = {
         ["Larnaca"] = true,
@@ -174,6 +175,7 @@ FARPAirfields = {
 		["Lakatamia"] = true,
 		["Akrotiri"] = true,
 		["Paphos"] = true,
+		["Ercan"] = true
     }
 }
 --carrier names are the UNIT name, NOT the group name

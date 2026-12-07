@@ -47,8 +47,8 @@ NAVALCONVOY = {
     [2] = false,
 }
 -- // AI Ground
-EXTRACOMPANYROADS = true --cant both be true
-COMPANIESIGNOREROADS = false --cant both be true
+EXTRACOMPANYROADS = false --cant both be true
+COMPANIESIGNOREROADS = true --cant both be true
 CONTROLLABLE_COMPANIES = true
 -- //Subs//
 SUBS = true
@@ -400,7 +400,7 @@ NEUTRALSHIPS = {
     [3] = "ELNYA",
     [4] = "ZWEZDNY",
 }
-NEUTRALSHIPROUTES = 9
+NEUTRALSHIPROUTES = 13
 -- //Misc//
 PROTECT_HELICOPTERS = false
 PAIDTHEPRICE = false

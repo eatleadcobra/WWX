@@ -276,7 +276,18 @@ function TASWC.addContact(coalitionId, contactName, contactType)
     if taswc.contacts[coalitionId][contactName] then
         taswc.contacts[coalitionId][contactName].spottedTime = timer.getTime()
     else
-        taswc.contacts[coalitionId][contactName] = {contactName = contactName, markups = {}, point = nil, heading = 0, speed = 0, vid = 0, contactType = contactType, engaged = false, engagedBy = "", spottedTime = timer:getTime()}
+        taswc.contacts[coalitionId][contactName] = {
+            contactName = contactName,
+            complexMark = nil,
+            point = nil,
+            heading = 0,
+            speed = 0,
+            vid = 0,
+            contactType = contactType,
+            engaged = false,
+            engagedBy = "",
+            spottedTime = timer.getTime()
+        }
         timer.scheduleFunction(taswc.updateContactLoop, {coalitionId = coalitionId, contactName = contactName}, timer:getTime() + math.random(1,10))
     end
 end
@@ -284,6 +295,9 @@ end
 function TASWC.idContact(coalitionId, contactName, vid)
     if taswc.contacts[coalitionId][contactName] then
         taswc.contacts[coalitionId][contactName].vid = vid
+        if taswc.contacts[coalitionId][contactName].point then
+            taswc.drawContact(coalitionId, contactName)
+        end
         taswc.updateContacts()
     end
 end
@@ -353,13 +367,10 @@ function taswc.updateContactLoop(param)
             end
             if contactPoint and contactPosition then
                 if contactUpdated then
-                    -- for i = 1, #contact.markups do
-                    --     trigger.action.removeMark(contact.markups[i])
-                    -- end
                     contact.point = contactPoint
                     contact.heading = math.floor(Utils.getDegBearingFromPosition(contactPosition))
                     contact.speed = (contactVelocity.x^2 + contactVelocity.y^2 + contactVelocity.z^2)^0.5
-                    taswc.drawContact(param.coalitionId, param.contactName, contact.contactType)
+                    taswc.drawContact(param.coalitionId, param.contactName)
                 end
             end
         else
@@ -367,8 +378,9 @@ function taswc.updateContactLoop(param)
         end
         if contactLost then
             trigger.action.outTextForCoalition(param.coalitionId, "Contact " .. taswc.contactIds[param.coalitionId][param.contactName] .. " lost.", 15, false)
-            for i = 1, #contact.markups do
-                trigger.action.removeMark(contact.markups[i])
+            if contact.complexMark ~= nil then
+                contact.complexMark:releaseComplexMark()
+                contact.complexMark = nil
             end
             taswc.contacts[param.coalitionId][param.contactName] = nil
         end
@@ -426,6 +438,7 @@ function taswc.prosecuteTargetAir(coalitionId, contactInfo)
                         if Utils.PointDistance(contactInfo.point, airDefPoint) <= airDefRadius then
                             if taswc.lastAirSent[coalitionId] < 0 or (timer.getTime() - taswc.lastAirSent[coalitionId] > costalDefenceAircraftCooldown) then
                                 local attackPlaneGroupName = mist.cloneGroup(taswc.ashGroupNames[coalitionId], true).name
+                                taswc.lastAirSent[coalitionId] = timer.getTime()
                                 timer.scheduleFunction(taswc.assignAttackPlane, {attackGroupName = attackPlaneGroupName, targetId = targetGroupId, coalitionId = coalitionId, contactName = contactInfo.contactName}, timer:getTime() + FIXEDWINGANTISHIPGROUPTARGETDELAY[coalitionId])
                                 taswc.contacts[coalitionId][contactInfo.contactName].engaged = true
                                 trigger.action.outTextForCoalition(coalitionId, "Our anti-ship aircraft are engaging hostile target track " .. taswc.contactIds[coalitionId][contactInfo.contactName], 30, false)
@@ -495,7 +508,7 @@ function taswc.checkPatrols()
                             local detectedEnemies = pController:getDetectedTargets(Controller.Detection.VISUAL,Controller.Detection.OPTIC, Controller.Detection.RADAR)
                             for i = 1, #detectedEnemies do
                                 local detectedUnit = detectedEnemies[i].object
-                                if detectedUnit then
+                                if detectedUnit and detectedUnit:getDesc() and detectedUnit:getDesc().category == 3 then
                                     TASWC.addContact(c, detectedUnit:getName(), "surface")
                                     TASWC.idContact(c,detectedUnit:getName(), detectedUnit:getCoalition())
                                 end
@@ -765,119 +778,48 @@ function TASWC.guidanceLoop(param)
 end
 ---END TASWC Vectoring
 
-
-
-local contactBaseleglength = 800
-local contactLineWidth = 100
 local contactDotRadius = 100
-
-function taswc.drawContact(coalitionId, contactName, contactType)
+function taswc.drawContact(coalitionId, contactName)
     local contactInfo = taswc.contacts[coalitionId][contactName]
-    if contactInfo then
-        local contactPoint = contactInfo.point
-        if contactPoint then
-            if not contactInfo.markups or #contactInfo.markups < 1 then
-                local circleId = DrawingTools.newMarkId()
-                trigger.action.circleToAll(coalitionId, circleId, contactPoint, contactBaseleglength, {0,0,0,1},{taswc.colors[contactInfo.vid][1],taswc.colors[contactInfo.vid][2],taswc.colors[contactInfo.vid][3],0.3}, 1, true, nil)
-                local numberId = DrawingTools.newMarkId()
-                trigger.action.textToAll(coalitionId, numberId, {x = contactPoint.x + 1.2*contactDotRadius, y = 0, z = contactPoint.z + 1.2*contactDotRadius}, {0,0,0,1}, {0,0,0,0}, 13, true, taswc.contactIds[coalitionId][contactName] .. " | Age: " .. math.floor(contactInfo.age/60))
-                table.insert(contactInfo.markups, circleId)
-                table.insert(contactInfo.markups, numberId)
-            elseif contactInfo.markups[1] and contactInfo.markups[2] then
-                trigger.action.setMarkupPositionStart(contactInfo.markups[1], contactPoint)
-                trigger.action.setMarkupColorFill(contactInfo.markups[1], {taswc.colors[contactInfo.vid][1],taswc.colors[contactInfo.vid][2],taswc.colors[contactInfo.vid][3],0.3})
-                trigger.action.setMarkupPositionStart(contactInfo.markups[2], {x = contactPoint.x + 1.2*contactDotRadius, y = 0, z = contactPoint.z + 1.2*contactDotRadius})
+    if contactInfo and contactInfo.point then
+        if contactInfo.complexMark == nil then
+            contactInfo.complexMark = DrawingTools.getComplexMark(coalitionId)
+        end
+
+        local baseColor = taswc.colors[contactInfo.vid]
+        local alpha = contactInfo.age > contactFadeTime and 0.3 or 1
+        local contactColor = {baseColor[1], baseColor[2], baseColor[3], alpha}
+
+        if contactInfo.vid == coalitionId then
+            if contactInfo.contactType == "sub" then
+                contactInfo.complexMark:drawSubsurfaceContact(coalitionId, contactInfo, contactColor)
+            else
+                contactInfo.complexMark:drawSurfaceContact(coalitionId, contactInfo, contactColor)
             end
-            if contactInfo.age > contactFadeTime then
-                for i = 1, #contactInfo.markups do
-                    trigger.action.setMarkupColorFill(contactInfo.markups[i], {taswc.colors[contactInfo.vid][1],taswc.colors[contactInfo.vid][2],taswc.colors[contactInfo.vid][3],0.1})
-                end
+        elseif contactInfo.vid ~= 0 then
+            if contactInfo.contactType == "sub" then
+                contactInfo.complexMark:drawSubsurfaceEnemy(coalitionId, contactInfo, contactColor)
+            else
+                contactInfo.complexMark:drawSurfaceEnemy(coalitionId, contactInfo, contactColor)
+            end
+        else
+            if contactInfo.contactType == "sub" then
+                contactInfo.complexMark:drawSubsurfaceContact(coalitionId, contactInfo, contactColor)
+            else
+                contactInfo.complexMark:drawSurfaceContact(coalitionId, contactInfo, contactColor)
             end
         end
+
+        local labelPoint = {
+            x = contactInfo.point.x + 1.2 * contactDotRadius,
+            y = 0,
+            z = contactInfo.point.z + 1.2 * contactDotRadius
+        }
+        local label = taswc.contactIds[coalitionId][contactName] .. " | Age: " .. math.floor(contactInfo.age / 60)
+
+        contactInfo.complexMark:setText(labelPoint, label, 13)
     end
 end
-function taswc.drawSubsurfaceEnemy(coalitionId, contactInfo) -- half diamond
-    local contactPoint = contactInfo.point
-    local dotId = DrawingTools.newMarkId()
-    local chevronId = DrawingTools.newMarkId()
-    local lowerI = {x = contactPoint.x - contactBaseleglength, y = 0, z = contactPoint.z}
-    local lowerO = {x = contactPoint.x - contactBaseleglength - contactLineWidth, y = 0, z = contactPoint.z}
-    local leftI = {x = contactPoint.x, y = 0, z = contactPoint.z - contactBaseleglength}
-    local leftO = {x = contactPoint.x, y = 0, z = contactPoint.z - contactBaseleglength - contactLineWidth}
-    local rightI = {x = contactPoint.x, y = 0, z = contactPoint.z + contactBaseleglength}
-    local rightO = {x = contactPoint.x, y = 0, z = contactPoint.z + contactBaseleglength + contactLineWidth}
-
-    table.insert(contactInfo.markups, dotId)
-    table.insert(contactInfo.markups, chevronId)
-    trigger.action.circleToAll(coalitionId, dotId, contactPoint, contactDotRadius, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
-    trigger.action.markupToAll(7, coalitionId, chevronId, leftI, lowerI, rightI, rightO, lowerO, leftO, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
-end
-function taswc.drawSubsurfaceContact(coalitionId, contactInfo) -- half square
-    local contactPoint = contactInfo.point
-    local dotId = DrawingTools.newMarkId()
-    local bracketId = DrawingTools.newMarkId()
-
-    local topLO = {x = contactPoint.x, y = 0, z = contactPoint.z - contactBaseleglength - contactLineWidth}
-    local topLI = {x = contactPoint.x, y = 0, z = contactPoint.z - contactBaseleglength}
-    local centerL = {x = contactPoint.x - contactBaseleglength, y = 0, z = contactPoint.z - contactBaseleglength}
-    local centerR = {x = contactPoint.x - contactBaseleglength, y = 0, z = contactPoint.z + contactBaseleglength}
-    local topRO = {x = contactPoint.x, y = 0, z = contactPoint.z + contactBaseleglength + contactLineWidth}
-    local topRI = {x = contactPoint.x, y = 0, z = contactPoint.z + contactBaseleglength}
-    local bottomR = {x = contactPoint.x - contactBaseleglength - contactLineWidth, y = 0, z = contactPoint.z + contactBaseleglength + contactLineWidth}
-    local bottomL = {x = contactPoint.x - contactBaseleglength - contactLineWidth, y = 0, z = contactPoint.z - contactBaseleglength - contactLineWidth}
-
-    table.insert(contactInfo.markups, dotId)
-    table.insert(contactInfo.markups, bracketId)
-
-    trigger.action.circleToAll(coalitionId, dotId, contactPoint, contactDotRadius, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
-    trigger.action.markupToAll(7, coalitionId, bracketId, topLI, centerL, centerR, topRI, topRO, bottomR, bottomL, topLO, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
-end
-function taswc.drawSurfaceEnemy(coalitionId, contactInfo) -- diamond
-    local contactPoint = contactInfo.point
-    local dotId = DrawingTools.newMarkId()
-    local diamondId = DrawingTools.newMarkId()
-    local lowerI = {x = contactPoint.x - contactBaseleglength, y = 0, z = contactPoint.z}
-    local lowerO = {x = contactPoint.x - contactBaseleglength - contactLineWidth, y = 0, z = contactPoint.z}
-    local leftI = {x = contactPoint.x, y = 0, z = contactPoint.z - contactBaseleglength}
-    local leftO = {x = contactPoint.x, y = 0, z = contactPoint.z - contactBaseleglength - contactLineWidth}
-    local upperI1 = {x = contactPoint.x + contactBaseleglength, y = 0, z = contactPoint.z+0.1}
-    local upperO1 = {x = contactPoint.x + contactBaseleglength + contactLineWidth, y = 0, z = contactPoint.z+0.1}
-    local upperI2 = {x = contactPoint.x + contactBaseleglength, y = 0, z = contactPoint.z-0.1}
-    local upperO2 = {x = contactPoint.x + contactBaseleglength + contactLineWidth, y = 0, z = contactPoint.z-0.1}
-    local rightI = {x = contactPoint.x, y = 0, z = contactPoint.z + contactBaseleglength}
-    local rightO = {x = contactPoint.x, y = 0, z = contactPoint.z + contactBaseleglength + contactLineWidth}
-
-    table.insert(contactInfo.markups, dotId)
-    table.insert(contactInfo.markups, diamondId)
-
-    trigger.action.circleToAll(coalitionId, dotId, contactPoint, contactDotRadius, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
-    trigger.action.markupToAll(7, coalitionId, diamondId, upperO1, rightO, lowerO, leftO, upperO2, upperI2, leftI, lowerI, rightI, upperI1, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
-
-end
-function taswc.drawSurfaceContact(coalitionId, contactInfo) -- square
-    local contactPoint = contactInfo.point
-    local dotId = DrawingTools.newMarkId()
-    local squareId = DrawingTools.newMarkId()
-    local centerI1 = {x = contactPoint.x + contactBaseleglength, y = 0, z = contactPoint.z+0.1}
-    local centerO1 = {x = contactPoint.x + contactBaseleglength + contactLineWidth, y = 0, z = contactPoint.z+0.1}
-    local centerI2 = {x = contactPoint.x + contactBaseleglength, y = 0, z = contactPoint.z-0.1}
-    local centerO2 = {x = contactPoint.x + contactBaseleglength + contactLineWidth, y = 0, z = contactPoint.z-0.1}
-    local topRO = {x = contactPoint.x + contactBaseleglength + contactLineWidth, y = 0, z = contactPoint.z + contactBaseleglength + contactLineWidth}
-    local topRI = {x = contactPoint.x + contactBaseleglength, y = 0, z = contactPoint.z + contactBaseleglength}
-    local bottomRO = {x = contactPoint.x - contactBaseleglength - contactLineWidth, y = 0, z = contactPoint.z + contactBaseleglength + contactLineWidth}
-    local bottomRI = {x = contactPoint.x - contactBaseleglength, y = 0, z = contactPoint.z + contactBaseleglength}
-    local bottomLO = {x = contactPoint.x - contactBaseleglength - contactLineWidth, y = 0, z = contactPoint.z - contactBaseleglength - contactLineWidth}
-    local bottomLI = {x = contactPoint.x - contactBaseleglength, y = 0, z = contactPoint.z - contactBaseleglength}
-    local topLO = {x = contactPoint.x + contactBaseleglength + contactLineWidth, y = 0, z = contactPoint.z - contactBaseleglength - contactLineWidth}
-    local topLI = {x = contactPoint.x + contactBaseleglength, y = 0, z = contactPoint.z - contactBaseleglength}
-
-    table.insert(contactInfo.markups, dotId)
-    table.insert(contactInfo.markups, squareId)
-
-    trigger.action.circleToAll(coalitionId, dotId, contactPoint, contactDotRadius, taswc.colors[contactInfo.vid], taswc.colors[contactInfo.vid], 1, true, nil)
-    trigger.action.markupToAll(7, coalitionId, squareId, centerO1, topRO, bottomRO, bottomLO, topLO, centerO2, centerI2, topLI, bottomLI, bottomRI, topRI, centerI1, {0,0,0,1}, taswc.colors[contactInfo.vid], 1, true, nil)
-end
-
 function taswc.updateNotice(coalitionId)
     if taswc.markups[coalitionId] and taswc.markups[coalitionId].notice then
         local noticeMarkId = taswc.markups[coalitionId].notice.markId
