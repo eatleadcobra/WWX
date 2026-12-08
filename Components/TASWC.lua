@@ -146,7 +146,7 @@ function taswcEvents:onEvent(event)
                 end
                 if playerName and playerCoalition and event.pos or debug then
                     local coId = tonumber( string.sub(event.text,4,4))
-                    if coId and coId >= 0 and coId < 3 then
+                    if coId and coId >= 0 and coId <= 3 then
                         if not debug then
                             local contactToId = taswc.findNearbyContact(playerCoalition, event.pos)
                             if contactToId then
