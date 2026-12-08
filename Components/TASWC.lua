@@ -80,9 +80,10 @@ taswc.frequences = {
 }
 
 taswc.colors = {
-     [0] = {.5,.5,.5,1},
+    [0] = {.5,.5,.5,1},
     [1] = {1,0,0,1},
     [2] = {0,0,1,1},
+    [3] = {0,1,0,1}
 }
 
 taswc.playerCancelRequests = {
@@ -163,6 +164,8 @@ function taswcEvents:onEvent(event)
                             coId = 1
                         elseif coIdString == "BLUE" then
                             coId = 2
+                        elseif coIdString == "NEUTRAL" then
+                            coId = 3
                         end
                         if not debug then
                             local contactToId = taswc.findNearbyContact(playerCoalition, event.pos)
@@ -321,12 +324,14 @@ function taswc.updateContacts()
                 local vidString = "Unknown"
                 if contactInfo.vid == c then
                     vidString = "Friendly "
-                elseif contactInfo.vid ~= 0 and contactInfo.vid ~= c then
+                elseif contactInfo.vid == 3 then
+                    vidString = "Neutral "
+                elseif contactInfo.vid ~= 0 and contactInfo.vid ~= c and contactInfo.vid ~= 3 then
                     vidString = "Hostile  "
                 end
                 local contactMessage = "  Contact " .. taswc.contactIds[c][contactName] .. " | " .. vidString .. " | " .. locationMGRSString .." | BRG: ".. contactInfo.heading .." | Age:  ".. math.floor(contactInfo.age/60) .."m\n"
                 taswc.messages[c] = taswc.messages[c] .. contactMessage
-                if contactInfo.vid ~= 0 and contactInfo.vid ~= c then
+                if contactInfo.vid ~= 0 and contactInfo.vid ~= 3 and contactInfo.vid ~= c then
                     if contactInfo.contactType == "surface" or contactInfo.point.y > -0.5 then
                         if not contactInfo.engaged then
                             local engagedSurface = taswc.prosecuteTargetSurface(c, contactInfo)
@@ -796,7 +801,13 @@ function taswc.drawContact(coalitionId, contactName)
             else
                 contactInfo.complexMark:drawSurfaceContact(coalitionId, contactInfo, contactColor)
             end
-        elseif contactInfo.vid ~= 0 then
+        elseif contactInfo.vid == 3 then -- neutral
+            if contactInfo.contactType == "sub" then
+                contactInfo.complexMark:drawSubsurfaceNeutral(coalitionId, contactInfo, contactColor)
+            else
+                contactInfo.complexMark:drawSurfaceNeutral(coalitionId, contactInfo, contactColor)
+            end
+        elseif contactInfo.vid ~= 0 then -- unclassified
             if contactInfo.contactType == "sub" then
                 contactInfo.complexMark:drawSubsurfaceEnemy(coalitionId, contactInfo, contactColor)
             else

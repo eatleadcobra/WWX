@@ -1,3 +1,4 @@
+DSM = {}
 local dsm = {}
 
 local dsmEvents = {}
@@ -17,7 +18,9 @@ function dsm.loop()
         dsm.setupAirbase(airbase)
     end
 end
-
+function DSM.setupAirbase(airbase)
+    dsm.setupAirbase(airbase)
+end
 function dsm.setupAirbase(airbase)
     if airbase and airbase:isExist() then
         local airframeslist = airbase:getWarehouse():getInventory().aircraft

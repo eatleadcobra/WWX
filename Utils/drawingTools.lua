@@ -426,8 +426,8 @@ ComplexMark.__index = ComplexMark
 
 local complexMarksByCoalition = {}
 
+local outerOffset = 100
 local leg = 800
-local outerScale = (leg + 100) / leg -- outer lines offset by 100 from the inner line
 local dotRadius = 100
 local invisible = {0,0,0,0}
 
@@ -444,12 +444,18 @@ local contactMarkVertices = {
     halfDiamond = {
         {0, -leg}, {-leg, 0}, {0, leg},
     },
+    plus = {
+        {-leg, -(leg/3)}, {-leg, (leg/3)}, {-(leg/3), (leg/3)}, {-(leg/3), leg}, {(leg/3), leg}, {(leg/3), (leg/3)}, {leg, (leg/3)}, {leg, -(leg/3)}, {(leg/3), -(leg/3)}, {(leg/3), -leg}, {-(leg/3), -leg}, {-(leg/3), -(leg/3)}, {-leg, -(leg/3)}
+    },
+    halfPlus = {
+        {0, -leg}, {-(leg/3), -leg}, {-(leg/3), -(leg/3)}, {-leg, -(leg/3)}, {-leg, (leg/3)}, {-(leg/3), (leg/3)}, {-(leg/3), leg}, {0, leg}
+    }
 }
 
 function ComplexMark.new(coalitionId)
     local self = setmetatable({}, ComplexMark)
     self.lines = {}
-    for i = 1, 12 do
+    for i = 1, 24 do
         self.lines[i] = DrawingTools.newMarkId()
     end
     self.circle = DrawingTools.newMarkId()
@@ -463,6 +469,25 @@ end
 
 local function contactVertex(point, vertex, scale)
     return {x = point.x + vertex[1] * scale, y = 0, z = point.z + vertex[2] * scale}
+end
+
+local function outerContactVertex(point, vertex)
+    local x = vertex[1]
+    local z = vertex[2]
+
+    if x > 0 then
+        x = x + outerOffset
+    elseif x < 0 then
+        x = x - outerOffset
+    end
+
+    if z > 0 then
+        z = z + outerOffset
+    elseif z < 0 then
+        z = z - outerOffset
+    end
+
+    return contactVertex(point, {x, z}, 1)
 end
 
 local function drawComplexContact(self, coalitionId, contactInfo, colour, shape)
@@ -482,9 +507,15 @@ local function drawComplexContact(self, coalitionId, contactInfo, colour, shape)
     local lineIndex = 0
     for i = 1, #vertices - 1 do
         for stroke = 1, 2 do
-            local scale = stroke == 1 and 1 or outerScale
-            local startPoint = contactVertex(contactPoint, vertices[i], scale)
-            local endPoint = contactVertex(contactPoint, vertices[i + 1], scale)
+            local startPoint
+            local endPoint
+            if stroke == 1 then
+                startPoint = contactVertex(contactPoint, vertices[i], 1)
+                endPoint = contactVertex(contactPoint, vertices[i + 1], 1)
+            else
+                startPoint = outerContactVertex(contactPoint, vertices[i])
+                endPoint = outerContactVertex(contactPoint, vertices[i + 1])
+            end
             lineIndex = lineIndex + 1
             local lineId = self.lines[lineIndex]
             if lineIndex > self.createdLines then
@@ -513,6 +544,12 @@ function ComplexMark:drawSurfaceEnemy(coalitionId, contactInfo, colour)
 end
 function ComplexMark:drawSurfaceContact(coalitionId, contactInfo, colour)
     drawComplexContact(self, coalitionId, contactInfo, colour, "square")
+end
+function ComplexMark:drawSubsurfaceNeutral(coalitionId, contactInfo, colour)
+    drawComplexContact(self, coalitionId, contactInfo, colour, "halfPlus")
+end
+function ComplexMark:drawSurfaceNeutral(coalitionId, contactInfo, colour)
+    drawComplexContact(self, coalitionId, contactInfo, colour, "plus")
 end
 
 function ComplexMark:releaseComplexMark()
