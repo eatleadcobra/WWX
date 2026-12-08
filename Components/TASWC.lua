@@ -297,6 +297,9 @@ end
 
 function TASWC.idContact(coalitionId, contactName, vid)
     if taswc.contacts[coalitionId][contactName] then
+        if vid == 0 then -- coalitionid for neutral coalition in DCS
+            vid = 3 -- Neutral 
+        end
         taswc.contacts[coalitionId][contactName].vid = vid
         if taswc.contacts[coalitionId][contactName].point then
             taswc.drawContact(coalitionId, contactName)
@@ -505,7 +508,7 @@ function taswc.checkPatrols()
                         for i = 1, #nearbyUnits do
                             TASWC.addContact(c, nearbyUnits[i].unitName, nearbyUnits[i].contactType)
                             if Utils.PointDistance(pPoint, nearbyUnits[i].contactPoint) < (pGroupInfo.searchRange*1/2) or nearbyUnits[i].contactType == "sub" then
-                                TASWC.idContact(c,nearbyUnits[i].groupName, nearbyUnits[i].coalitionId)
+                                TASWC.idContact(c,nearbyUnits[i].unitName, nearbyUnits[i].coalitionId)
                             end
                         end
                         local pController = pGroup:getController()
