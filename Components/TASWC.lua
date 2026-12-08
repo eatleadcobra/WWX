@@ -297,6 +297,9 @@ end
 
 function TASWC.idContact(coalitionId, contactName, vid)
     if taswc.contacts[coalitionId][contactName] then
+        if vid == 0 then -- coalitionid for neutral coalition in DCS
+            vid = 3 -- Neutral 
+        end
         taswc.contacts[coalitionId][contactName].vid = vid
         if taswc.contacts[coalitionId][contactName].point then
             taswc.drawContact(coalitionId, contactName)
