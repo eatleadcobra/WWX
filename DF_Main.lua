@@ -2135,6 +2135,10 @@ function dfc.respawnRespawnGroup(param)
         env.info("blocking this respawn as the group has been entirely destoyed", false)
     else
         newGroupName = mist.respawnGroup(templateGroup, true).name
+        local carrier = dfc.getRespawnGroupIsCarrier(templateGroup)
+        if carrier then
+            DSM.setupAirbase(carrier)
+        end
         if PROSECUTORS and PROSECUTORS[newGroupName] then
             TASWC.addProsecutor(PROSECUTORS[newGroupName].coalition, newGroupName, PROSECUTORS[newGroupName].engagementTypes)
         end
@@ -2142,6 +2146,16 @@ function dfc.respawnRespawnGroup(param)
             TASWC.addPatrol(PATROLS[newGroupName].coalition, newGroupName, PATROLS[newGroupName].searchRange, PATROLS[newGroupName].sonarEnabled, PATROLS[newGroupName].sonarRange)
         end
     end
+end
+function dfc.getRespawnGroupIsCarrier(groupName)
+    for c = 1,2 do
+        for name, _ in pairs(Carriers[c]) do
+            if string.find(name, groupName) then
+                return name
+            end
+        end
+    end
+    return false
 end
 function dfc.checkNoFlyZones()
     dfc.checkNoFlyZone(1)
