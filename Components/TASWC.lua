@@ -112,7 +112,7 @@ function taswc.updatePlayerGroupMenus(coalitionId)
         local contactsAdded = 0
         for contactName, contactInfo in pairs(taswc.contacts[coalitionId]) do
             local contactId = taswc.contactIds[coalitionId][contactName]
-            if contactId and contactsAdded < 11 then
+            if contactId and contactsAdded < 10 and contactInfo.vid ~= 3 then
                 missionCommands.addCommandForGroup(playerGroupId, "Vector to contact " .. contactId, taswcMenu, TASWC.guidanceLoop, {coalitionId = playerInfo.playerCoalition, playerName = playerInfo.playerGroupName, groupId = playerGroupId, contactName = contactName})
                 contactsAdded = contactsAdded + 1
             end
@@ -146,7 +146,7 @@ function taswcEvents:onEvent(event)
                 end
                 if playerName and playerCoalition and event.pos or debug then
                     local coId = tonumber( string.sub(event.text,4,4))
-                    if coId and coId >= 0 and coId < 3 then
+                    if coId and coId >= 0 and coId <= 3 then
                         if not debug then
                             local contactToId = taswc.findNearbyContact(playerCoalition, event.pos)
                             if contactToId then
