@@ -1,6 +1,7 @@
 DF_UTILS={}
 DF_UTILS.unitTypes = {
     -- Planes
+    ["F-104G"] = "Interceptor",
     ["A-10A"] = "Attack",
     ["A-10C"] = "Attack",
     ["A-10C_2"] = "Attack",
@@ -231,6 +232,7 @@ DF_UTILS.avionicsUnits = {
     ["Yak-40"] = "Metric",
     ["Yak-52"] = "Metric",
     -- Imperial
+    ["F-104G"] = "Imperial",
     ["A-10A"] = "Imperial",
     ["A-10C"] = "Imperial",
     ["A-10C_2"] = "Imperial",
