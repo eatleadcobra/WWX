@@ -150,7 +150,7 @@ CSARBases = {
 		[5] = "Blue Forward Field Hospital-5",
 		[6] = "Blue Forward Field Hospital-6",
 		[7] = "Blue Forward Field Hospital-7",
-		[7] = "Blue Forward Field Hospital-8"
+		[8] = "Blue Forward Field Hospital-8"
     }
 }
 CSARFreqCollisions = {
@@ -252,7 +252,8 @@ CAPTUREBASES = {
 ["Larnaca"] = true,
 ["Kingsfield"] = true,
 ["Gecitkale"] = true,
-["Pinarbashi"] = true
+["Pinarbashi"] = true,
+["Ercan"] = true
 }
 -- //Respawn Groups//
 RESPAWNGROUPS = {
@@ -261,30 +262,30 @@ RESPAWNGROUPS = {
 	["Red-Depot-AAA-2"] = 1800, --0.5hr
 	["Red-Depot-AAA-3"] = 1800, --0.5hr
 --Red Rear Depot
-	["Red-RearDepot-AAA-1"] = 1800, --0.5hr
-	["Red-RearDepot-AAA-2"] = 1800, --0.5hr
-	["Red-RearDepot-AAA-3"] = 1800, --0.5hr
+	["Red-RearDepot-AAA-1"] = 3600, --1hr
+	["Red-RearDepot-AAA-2"] = 3600, --1hr
+	["Red-RearDepot-AAA-3"] = 3600, --1hr
 --Blue Front Depot
 	["Blue-Depot-AAA-1"] = 1800, --0.5hr
 	["Blue-Depot-AAA-2"] = 1800, --0.5hr
 	["Blue-AAA-1"] = 1800, --0.5hr
 --Blue Rear Depot
-	["Blue-RearDepot-AAA-1"] = 1800, --0.5hr
-	["Blue-RearDepot-AAA-2"] = 1800, --0.5hr
+	["Blue-RearDepot-AAA-1"] = 3600, --1hr
+	["Blue-RearDepot-AAA-2"] = 3600, --1hr
 --SAMs on triggers
-	["Blue-SAM-MR-1"] = 1800, --0.5hr
-	["Blue-SAM-MR-2"] = 1800, --0.5hr
-	["Blue-SAM-MR-3"] = 1800, --0.5hr
-	["Blue-SAM-LR-1"] = 1800, --0.5hr
+	["Blue-SAM-MR-1"] = 9000, --2.5hr
+	["Blue-SAM-MR-2"] = 9000, --2.5hr
+	["Blue-SAM-MR-3"] = 9000, --2.5hr
+	["Blue-SAM-LR-1"] = 18000, --5hr
 --Silkworms
-	["Blue-ASHM-1"] = 1800, --0.5hr
-	["Blue-ASHM-SHORAD-1"] = 1800, --0.5hr
-	["Blue-ASHM-2"] = 1800, --0.5hr
-	["Blue-ASHM-SHORAD-2"] = 1800, --0.5hr
-	["Blue-ASHM-3"] = 1800, --0.5hr
-	["Blue-ASHM-SHORAD-3"] = 1800, --0.5hr
-	["Blue-ASHM-4"] = 1800, --0.5hr
-	["Blue-ASHM-SHORAD-4"] = 1800, --0.5hr
+	["Blue-ASHM-1"] = 18000, --5hr
+	["Blue-ASHM-SHORAD-1"] = 9000, --2.5hr
+	["Blue-ASHM-2"] = 18000, --5hr
+	["Blue-ASHM-SHORAD-2"] = 9000, --2.5hr
+	["Blue-ASHM-3"] = 18000, --5hr
+	["Blue-ASHM-SHORAD-3"] = 9000, --2.5hr
+	["Blue-ASHM-4"] = 18000, --5hr
+	["Blue-ASHM-SHORAD-4"] = 9000, --2.5hr
 --Airfield Defences
 	["Blue-AirfieldDefence-AAA-1"] = 1800, --0.5hr
 	["Blue-AirfieldDefence-AAA-2"] = 1800, --0.5hr
@@ -293,16 +294,16 @@ RESPAWNGROUPS = {
 	["BLUE-AAA-2"] = 1800, --0.5hr
 	["BLUE-AAA-3"] = 1800, --0.5hr
 --TASWC
-	["Red-ASW-Patrol-Air"] = 1800, --0.5hr
-	["Blue-ASW-Patrol-Air"] = 1800, --0.5hr
+	["Red-ASW-Patrol-Air"] = 3600, --1hr
+	["Blue-ASW-Patrol-Air"] = 3600, --1hr
 --Red Ships
-	["RedCarrier-1"] = 1800, --0.5hr
-	["RedCarrier-2"] = 1800, --0.5hr
-	["RedSupplyShip-1"] = 1800, --0.5hr
-	["RedSurfaceGroup"] = 1800, --0.5hr
-	["RedHarbourGroup"] = 1800, --0.5hr
+	["RedCarrier-1"] = 9000, --2.5hr
+	["RedCarrier-2"] = 9000, --2.5hr
+	["RedSupplyShip-1"] = 9000, --2.5hr
+	["RedSurfaceGroup"] = 9000, --2.5hr
+	["RedHarbourGroup"] = 9000, --2.5hr
 --Blue Ships
-	["BlueASWGroup"] = 1800, --0.5hr
+	["BlueASWGroup"] = 9000, --5hr
 }
 -- //Trigger Codes//
 -- 1st num = side
@@ -456,7 +457,7 @@ Platoons = {
             [2] = "KAMAZ Truck"
         },
         ["Shipping"] = {
-            [1] = "atconveyor"
+            [1] = "HandyWind"
         }
     },
     [2] = {

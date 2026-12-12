@@ -5,13 +5,13 @@ Airframes = {
 			["FA-18C_hornet"] = true,
 			["AV8BNA"] = true,
 			--T2 jets
-			["F-104G"] = true,
 			["F-4E-45MC"] = true,
 			["Mirage-F1CE"] = true,
 			["Mirage-F1EE"] = true,
 			["Mirage-F1BE"] = true,
-			["F-100D"] = true,
+			["F-104G"] = true,
 			--T1 jets
+			["F-100D"] = true,
 			["F-5E-3"] = true,
 			["C-101CC"] = true,
 			["L-39C"] = true,
@@ -30,12 +30,12 @@ Airframes = {
         forward = {
             --T2 jets
 			["F-4E-45MC"] = true,
-			["F-104G"] = true,
 			["Mirage-F1CE"] = true,
 			["Mirage-F1EE"] = true,
 			["Mirage-F1BE"] = true,
-			["F-100D"] = true,
+			["F-104G"] = true,
 			--T1 jets
+			["F-100D"] = true,
 			["F-5E-3"] = true,
 			["C-101CC"] = true,
 			["L-39C"] = true,
@@ -64,6 +64,7 @@ Airframes = {
         },
         farp = {
            --T1 jets
+			["F-100D"] = true,
 			["F-5E-3"] = true,
 			["C-101CC"] = true,
 			["L-39C"] = true,
@@ -86,10 +87,10 @@ Airframes = {
 			["F-16C_50"] = true,
 			["M-2000C"] = true,
 			--T2 jets
-			["F-104G"] = true,
             ["F-4E-45MC"] = true,
 			["Mirage-F1CE"] = true,
 			["AJS37"] = true,
+			["F-104G"] = true,
 			--T1 jets
             ["F-5E-3"] = true,
 			["MB-339A"] = true,
@@ -107,10 +108,10 @@ Airframes = {
         },
         forward = {
             --T2 jets
-			["F-104G"] = true,
             ["F-4E-45MC"] = true,
 			["Mirage-F1CE"] = true,
 			["AJS37"] = true,
+			["F-104G"] = true,
 			--T1 jets
             ["F-5E-3"] = true,
 			["MB-339A"] = true,
@@ -169,17 +170,19 @@ FARPAirfields = {
 		["Kingsfield"] = true,
 		["Gecitkale"] = true,
 		["Pinarbashi"] = true,
-		["Ercan"] = true
+		["Ercan"] = true,
+		["HC05"] = true,
+		["HC06"] = true,
     },
     [2] = {
         ["Larnaca"] = true,
 		["Kingsfield"] = true,
 		["Gecitkale"] = true,
 		["Pinarbashi"] = true,
+		["Ercan"] = true,
 		["Lakatamia"] = true,
 		["Akrotiri"] = true,
 		["Paphos"] = true,
-		["Ercan"] = true
     }
 }
 --carrier names are the UNIT name, NOT the group name
