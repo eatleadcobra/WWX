@@ -5,7 +5,6 @@ Airframes = {
 			["FA-18C_hornet"] = true,
 			["AV8BNA"] = true,
 			--T2 jets
-			["F-104G"] = true,
 			["F-4E-45MC"] = true,
 			["Mirage-F1CE"] = true,
 			["Mirage-F1EE"] = true,
@@ -31,7 +30,6 @@ Airframes = {
         forward = {
             --T2 jets
 			["F-4E-45MC"] = true,
-			["F-104G"] = true,
 			["Mirage-F1CE"] = true,
 			["Mirage-F1EE"] = true,
 			["Mirage-F1BE"] = true,
@@ -89,7 +87,6 @@ Airframes = {
 			["F-16C_50"] = true,
 			["M-2000C"] = true,
 			--T2 jets
-			["F-104G"] = true,
             ["F-4E-45MC"] = true,
 			["Mirage-F1CE"] = true,
 			["AJS37"] = true,
@@ -111,7 +108,6 @@ Airframes = {
         },
         forward = {
             --T2 jets
-			["F-104G"] = true,
             ["F-4E-45MC"] = true,
 			["Mirage-F1CE"] = true,
 			["AJS37"] = true,
