@@ -49,7 +49,7 @@ NAVALCONVOY = {
 -- // AI Ground
 EXTRACOMPANYROADS = false --cant both be true
 COMPANIESIGNOREROADS = true --cant both be true
-CONTROLLABLE_COMPANIES = true
+CONTROLLABLE_COMPANIES = false
 -- //Subs//
 SUBS = true
 ACTIVETORP = true
