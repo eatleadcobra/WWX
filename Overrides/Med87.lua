@@ -454,7 +454,7 @@ Platoons = {
             [2] = "KAMAZ Truck"
         },
         ["Shipping"] = {
-            [1] = "ELNYA"
+            [1] = "Ship_Tilde_Supply"
         }
     },
     [2] = {
@@ -527,7 +527,7 @@ Platoons = {
 			[2] = "KAMAZ Truck"
         },
         ["Shipping"] = {
-            [1] = "Ship_Tilde_Supply"
+            [1] = "ELNYA"
         }
     }
 }
