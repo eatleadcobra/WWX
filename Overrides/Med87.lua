@@ -397,9 +397,6 @@ PATROLS = {
 }
 NEUTRALSHIPS = {
     [1] = "HandyWind",
-    [2] = "Dry-cargo ship-2",
-    [3] = "ELNYA",
-    [4] = "ZWEZDNY",
 }
 NEUTRALSHIPROUTES = 13
 -- //Misc//
@@ -457,7 +454,7 @@ Platoons = {
             [2] = "KAMAZ Truck"
         },
         ["Shipping"] = {
-            [1] = "HandyWind"
+            [1] = "ELNYA"
         }
     },
     [2] = {
@@ -530,7 +527,7 @@ Platoons = {
 			[2] = "KAMAZ Truck"
         },
         ["Shipping"] = {
-            [1] = "ELNYA"
+            [1] = "Ship_Tilde_Supply"
         }
     }
 }
