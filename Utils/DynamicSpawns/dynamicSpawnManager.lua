@@ -18,8 +18,22 @@ function dsm.loop()
         dsm.setupAirbase(airbase)
     end
 end
-function DSM.setupAirbase(airbase)
-    dsm.setupAirbase(airbase)
+function DSM.setupAirbaseByName(airbaseName)
+    local airbase = dsm.getAirbaseByName(airbaseName)
+    if airbase then
+        dsm.setupAirbase(airbase)
+    end
+end
+function dsm.getAirbaseByName(airbaseName)
+    local airbaseList = world.getAirbases()
+    for i = 1, #airbaseList do
+        local airbase = airbaseList[i]
+        if airbase and airbase:getName() and airbase:getName() == airbaseName then
+            env.info("[Dynamic Spawn Manager]: Found airbase " .. airbaseName .. " by name!", false)
+            return airbase
+        end
+    end
+    env.info("[Dynamic Spawn Manager]: Failed to find airbase " .. airbaseName .. " in world.getAirbases!", false)
 end
 function dsm.setupAirbase(airbase)
     if airbase and airbase:isExist() then
