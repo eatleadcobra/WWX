@@ -2137,7 +2137,7 @@ function dfc.respawnRespawnGroup(param)
         newGroupName = mist.respawnGroup(templateGroup, true).name
         local carrier = dfc.getRespawnGroupIsCarrier(templateGroup)
         if carrier then
-            DSM.setupAirbase(carrier)
+            timer.scheduleFunction(DSM.setupAirbaseByName, carrier, timer:getTime() + 10)
         end
         if PROSECUTORS and PROSECUTORS[newGroupName] then
             TASWC.addProsecutor(PROSECUTORS[newGroupName].coalition, newGroupName, PROSECUTORS[newGroupName].engagementTypes)
